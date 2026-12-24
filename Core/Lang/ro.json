@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM nu permite acest plugin.",
  "The server only accepts signed mods, and this one is not.": "Serverul acceptă doar moduri semnate, iar acesta nu este.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "Semnătura este greșită: fișierul este deteriorat sau a fost modificat. Ia-l din nou de la autorul pachetului.",
- "FiveM did not load it. Some servers do not allow it.": "FiveM nu l-a încărcat. Unele servere nu îl permit.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch a fost dezinstalat, dar pachetul „{0}” este încă în FiveM.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Ca să pui totul la loc: instalează din nou PackSwitch, oprește pachetul, apoi dezinstalează-l.",
  "Something went wrong": "Ceva nu a mers bine",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM refuză mereu versiunea de ReShade sau ENB din acest pachet, deci efectele nu se vor vedea. Cere-i autorului pachetului altă versiune.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "Setările ENB ale acestui pachet merg și în GTA V, pentru că FiveM le citește acolo.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nUnele servere („pure mode”) refuză aceste sunete, iar FiveM nu se poate conecta la ele. Oprește sunetele pachetului ca să joci acolo:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM va ignora aceste moduri. Sunt făcute pentru GTA V fără FiveM (fără assembly.xml în interior):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM va ignora aceste moduri. Sunt făcute pentru GTA V fără FiveM (fără assembly.xml în interior):\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM nu l-a încărcat, iar jurnalul lui nu spune de ce.",
+ "Not enough space on {0} to open this pack.": "Nu este destul spațiu pe {0} pentru a deschide acest pachet.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Fișierul care ține minte pachetul instalat este deteriorat. Șterge-l, apoi dă din nou un nume pachetului actual:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "Sunetele acestui pachet sunt oprite, deci și cele noi."
 }

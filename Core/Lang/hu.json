@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "A FiveM nem engedélyezi ezt a bővítményt.",
  "The server only accepts signed mods, and this one is not.": "A szerver csak aláírt modokat fogad el, ez pedig nem az.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "Hibás az aláírása: a fájl sérült vagy módosították. Szerezd be újra a csomag készítőjétől.",
- "FiveM did not load it. Some servers do not allow it.": "A FiveM nem töltötte be. Egyes szerverek nem engedélyezik.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "A PackSwitch el lett távolítva, de a(z) „{0}” csomag még a FiveM-ben van.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Így állíthatsz vissza mindent: telepítsd újra a PackSwitchet, kapcsold ki a csomagot, majd távolítsd el.",
  "Something went wrong": "Valami hiba történt",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "A FiveM mindig elutasítja a csomag ReShade- vagy ENB-verzióját, ezért az effektjei nem látszanak. Kérj másik verziót a csomag készítőjétől.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "A csomag ENB-beállításai a GTA V-be is bekerülnek, mert a FiveM onnan olvassa őket.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nEgyes szerverek („pure mode”) elutasítják ezeket a hangokat, és a FiveM nem tud csatlakozni hozzájuk. Ha ott játszanál, kapcsold ki a csomag hangjait:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nA FiveM kihagyja ezeket a modokat. A FiveM nélküli GTA V-höz készültek (nincs bennük assembly.xml):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nA FiveM kihagyja ezeket a modokat. A FiveM nélküli GTA V-höz készültek (nincs bennük assembly.xml):\n",
+ "FiveM did not load it, and its log does not say why.": "A FiveM nem töltötte be, és a naplója nem írja, miért.",
+ "Not enough space on {0} to open this pack.": "Nincs elég hely itt a csomag megnyitásához: {0}",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Megsérült a fájl, amely a telepített csomagot jegyzi meg. Töröld, majd nevezd el újra a jelenlegi csomagot:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "A csomag hangjai ki vannak kapcsolva, ezért az újak is."
 }

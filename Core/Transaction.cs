@@ -15,6 +15,8 @@ public sealed class Transaction : IDisposable
     readonly FileStream _log;
     int _count;
     int _temp;
+    // Keeps what this transaction sets aside apart from what an earlier one could not delete.
+    readonly string _id = Guid.NewGuid().ToString("N")[..6];
     bool _finished;
 
     /// <summary>Test hook: called after logging and before running each operation.</summary>
@@ -62,7 +64,7 @@ public sealed class Transaction : IDisposable
     {
         if (Files.Exists(dst)) throw new PackException(T($"Already exists: {dst}"));
         Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-        Run("create", null, dst, () => File.Copy(src, dst));
+        Run("create", null, dst, () => Files.Copy(src, dst));
     }
 
     /// <summary>Copies a file or a whole folder.</summary>
@@ -92,13 +94,13 @@ public sealed class Transaction : IDisposable
 
     /// <summary>Sets a file or folder aside. It is only deleted once everything succeeded.</summary>
     public void Discard(string path) =>
-        Move(path, Path.Combine(TempFor(path), (_temp++).ToString(), Path.GetFileName(path)));
+        Move(path, Path.Combine(TempFor(path), $"{_id}-{_temp++}", Path.GetFileName(path)));
 
     public void WriteText(string path, string text)
     {
         if (File.Exists(path)) Discard(path);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        Run("create", null, path, () => File.WriteAllText(path, text));
+        Run("create", null, path, () => Files.WriteText(path, text));
     }
 
     public void Commit()
@@ -121,7 +123,12 @@ public sealed class Transaction : IDisposable
     public static bool Recover(string library)
     {
         var journal = JournalPath(library);
-        if (!File.Exists(journal)) return false;
+        if (!File.Exists(journal))
+        {
+            // Without a journal, this can only hold leftovers that were in use at the time.
+            Files.TryDeleteDirectory(TempPath(library));
+            return false;
+        }
 
         var entries = new List<Entry>();
         var undone = new HashSet<int>();
@@ -159,7 +166,9 @@ public sealed class Transaction : IDisposable
 
         foreach (var temp in temps.Where(Directory.Exists))
         {
-            if (committed || !Files.HasFiles(temp)) Files.DeleteDirectory(temp);
+            // The switch is done: old versions that are still in use must not block the next one.
+            if (committed) Files.TryDeleteDirectory(temp);
+            else if (!Files.HasFiles(temp)) Files.DeleteDirectory(temp);
             else Directory.Move(temp, Path.Combine(Path.GetDirectoryName(temp)!, "_recuperation-" + DateTime.Now.ToString("yyyyMMdd-HHmmss")));
         }
         File.Delete(journal);

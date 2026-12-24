@@ -526,9 +526,10 @@ public partial class MainWindow : Window
         }
         finally
         {
+            // Whatever cannot be read, the window must keep answering.
             try { await Refresh(); }
-            catch (Exception e) when (e is PackException or IOException or UnauthorizedAccessException) { PowerText.Text = e.Message; }
-            _busy = false;
+            catch (Exception e) { Errors.Note(e); PowerText.Text = e.Message; }
+            finally { _busy = false; }
         }
     }
 
@@ -907,8 +908,9 @@ public partial class MainWindow : Window
             }
             var (target, _) = await Ask(T("Add to which pack?"), "", null, [Cancel], choices: _rows.Select(r => r.Name).ToArray());
             if (target == Cancel) return;
+            bool? newSound = sound is null ? null : withSound, newSolo = solo is null ? null : withSolo;
             List<string> replaced = [];
-            await Work(T("Comparing"), _ => replaced = _engine.Replaced(p, target));
+            await Work(T("Comparing"), _ => replaced = _engine.Replaced(p, target, newSound, newSolo));
             var keep = false;
             if (replaced.Count > 0)
             {
@@ -916,13 +918,8 @@ public partial class MainWindow : Window
                 if (ok == Cancel) return;
                 keep = ok == T("Keep mine");
             }
-            var row = _rows.First(r => r.Name == target);
             List<string> warnings = [];
-            await Work(T($"Adding to {target}"), _ =>
-            {
-                warnings = _engine.SetGtaParts(target, sound is null ? row.SoundOn : withSound, row.GtaOn, solo is null ? null : withSolo);
-                warnings.AddRange(_engine.AddTo(p, target, keep));
-            });
+            await Work(T($"Adding to {target}"), _ => warnings = _engine.AddTo(p, target, keep, newSound, newSolo));
             ShowToast(T($"Added to {target}."));
             await ShowWarnings(warnings);
         }

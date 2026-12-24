@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.IO.Hashing;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -21,7 +22,7 @@ public sealed partial class ImportPlan : IDisposable
     readonly List<string> _temp = [];
 
     public IEnumerable<string> Executables => Found
-        .Where(f => Path.GetExtension(f.Rel).ToLowerInvariant() is ".dll" or ".asi" or ".addon" or ".addon64" or ".exe")
+        .Where(f => Path.GetExtension(f.Rel).ToLowerInvariant() is ".dll" or ".asi" or ".addon" or ".addon64")
         .Select(f => f.Kind + "/" + f.Rel);
 
     public int Count(string kind) => Found.Count(f => f.Kind == kind);
@@ -45,6 +46,8 @@ public sealed partial class ImportPlan : IDisposable
         try
         {
             var files = new List<(string Full, string Rel)>();
+            // The first volume already brings the content of the others.
+            paths = paths.Where(p => !(LaterVolume().Match(p) is { Success: true } m && paths.Any(o => FirstVolume().Match(o) is { Success: true } f && o[..f.Index].Equals(p[..m.Index], StringComparison.OrdinalIgnoreCase)))).ToList();
             foreach (var p in paths)
             {
                 if (Directory.Exists(p))
@@ -63,7 +66,7 @@ public sealed partial class ImportPlan : IDisposable
             if (paths.Count > 0)
             {
                 var first = Path.TrimEndingDirectorySeparator(paths[0]);
-                plan.SuggestedName = Directory.Exists(first) ? Path.GetFileName(first) : Path.GetFileNameWithoutExtension(first);
+                plan.SuggestedName = Directory.Exists(first) ? Path.GetFileName(first) : Path.GetFileNameWithoutExtension(FirstVolume().Replace(first, ".rar"));
             }
             if (plan.Shared(files, index)) return plan;
             if (plan.OpenNested(files, library) && plan.Shared(files, index)) return plan;
@@ -85,6 +88,7 @@ public sealed partial class ImportPlan : IDisposable
     }
 
     [GeneratedRegex(@"\.part0*([2-9]|\d{2,})\.rar$", RegexOptions.IgnoreCase)] private static partial Regex LaterVolume();
+    [GeneratedRegex(@"\.part0*1\.rar$", RegexOptions.IgnoreCase)] private static partial Regex FirstVolume();
 
     /// <summary>
     /// Replaces the archives inside the pack by what they contain, up to three levels deep. One that
@@ -130,18 +134,50 @@ public sealed partial class ImportPlan : IDisposable
         return inside.Select(f => (f.Full, Path.Combine([.. named, f.Rel]))).ToList();
     }
 
+    /// <summary>
+    /// Like ZipFile.ExtractToDirectory, which also accepts what cannot be right: files that need a password,
+    /// and files whose content is not the one that was packed.
+    /// </summary>
+    static void Unzip(string archive, string dir)
+    {
+        using var zip = ZipFile.OpenRead(archive);
+        Engine.EnsureSpace(dir, zip.Entries.Sum(e => e.Length));
+        var bad = Path.GetInvalidFileNameChars();
+        var buffer = new byte[1 << 20];
+        foreach (var e in zip.Entries)
+        {
+            var parts = e.FullName.Split('/', '\\').Select(p => string.Concat(p.Select(c => bad.Contains(c) ? '_' : c)));
+            var file = Path.GetFullPath(Path.Combine([dir, .. parts]));
+            if (!(file + "\\").StartsWith(Path.GetFullPath(dir) + "\\", StringComparison.OrdinalIgnoreCase) || e.IsEncrypted) throw new InvalidDataException();
+            if (e.FullName.EndsWith('/') || e.FullName.EndsWith('\\')) { Directory.CreateDirectory(file); continue; }
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            var sum = new Crc32();
+            using (var from = e.Open())
+            using (var to = File.Create(file))
+            {
+                var left = e.Length;
+                for (int n; (n = from.Read(buffer)) > 0;)
+                {
+                    // More than announced: the space was not checked for that.
+                    if ((left -= n) < 0) throw new InvalidDataException();
+                    sum.Append(buffer.AsSpan(0, n));
+                    to.Write(buffer, 0, n);
+                }
+                if (left != 0 || sum.GetCurrentHashAsUInt32() != e.Crc32) throw new InvalidDataException();
+            }
+            try { File.SetLastWriteTime(file, e.LastWriteTime.DateTime); } catch (ArgumentOutOfRangeException) { }
+        }
+    }
+
     static void Extract(string archive, string dir)
     {
         if (Path.GetExtension(archive).Equals(".zip", StringComparison.OrdinalIgnoreCase))
         {
-            try
-            {
-                using (var zip = ZipFile.OpenRead(archive)) Engine.EnsureSpace(dir, zip.Entries.Sum(e => e.Length));
-                ZipFile.ExtractToDirectory(archive, dir);
-                return;
-            }
+            try { Unzip(archive, dir); return; }
             catch (InvalidDataException) { throw new PackException(T("The .zip file is damaged or protected.")); }
         }
+        // The size inside is not known yet, but it is hardly ever smaller.
+        Engine.EnsureSpace(dir, new FileInfo(archive).Length);
         var seven = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "7-Zip", "7z.exe");
         var psi = new ProcessStartInfo { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardError = true };
         if (File.Exists(seven))
@@ -157,9 +193,16 @@ public sealed partial class ImportPlan : IDisposable
         }
         using var proc = Process.Start(psi) ?? throw new PackException(T("Could not extract the file."));
         proc.StandardInput.Close();
-        var error = proc.StandardError.ReadToEnd();
-        proc.WaitForExit();
-        if (proc.ExitCode != 0) throw new PackException(T("Extraction failed (damaged or password-protected file?). ") + error.Trim());
+        var error = proc.StandardError.ReadToEndAsync();
+        do
+        {
+            if (Files.Free(dir) >= Engine.Spare) continue;
+            proc.Kill(true);
+            proc.WaitForExit();
+            throw new PackException(T($"Not enough space on {Path.GetPathRoot(dir)} to open this pack."));
+        }
+        while (!proc.WaitForExit(200));
+        if (proc.ExitCode != 0) throw new PackException(T("Extraction failed (damaged or password-protected file?). ") + error.Result.Trim());
     }
 
     [GeneratedRegex(@"^platform(-\d+)?$", RegexOptions.IgnoreCase)] private static partial Regex PlatformDir();
@@ -196,9 +239,9 @@ public sealed partial class ImportPlan : IDisposable
             var cut = rel.IndexOf('\\');
             var (kind, target) = cut < 0 ? ("", "") : (rel[..cut].ToLowerInvariant(), rel[(cut + 1)..]);
             var ok = kind switch { "mods" or "plugins" => true, "citizen" => ContentIndex.IsVisual(target), "gta" => Gta.Accepts(target), _ => false };
-            var forbidden = ok && kind == "plugins" && IsForbidden(full);
-            if (forbidden) _reasons[path] = ForbiddenWhy;
-            if (!ok || forbidden) Ignored.Add(path);
+            var why = !ok ? null : Files.IsProgram(target) ? ProgramWhy : kind == "plugins" && IsForbidden(full) ? ForbiddenWhy : null;
+            if (why is not null) _reasons[path] = why;
+            if (!ok || why is not null) Ignored.Add(path);
             else if (kind == "citizen" && index.IsOriginal(target, full)) UnchangedCitizen++;
             else Found.Add(new ImportFile(full, kind, FiveMCase(kind, target)));
         }
@@ -237,7 +280,7 @@ public sealed partial class ImportPlan : IDisposable
     public void Dispose()
     {
         foreach (var t in _temp)
-            try { if (Directory.Exists(t)) Files.DeleteDirectory(t); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            Files.TryDeleteDirectory(t);
         _temp.Clear();
     }
 }

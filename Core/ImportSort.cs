@@ -97,7 +97,9 @@ public sealed partial class ImportPlan
         foreach (var i in _items)
         {
             (i.Kind, i.Target, i.Depth, i.At) = Locate(i.Full, i.Rel, ordered);
-            if (i.Kind == "citizen" && !ContentIndex.IsVisual(i.Target!)) (i.Kind, i.Target, i.Why) = (null, null, T("Files of the game or of FiveM itself are never replaced:"));
+            if (Files.IsProgram(i.Rel)) (i.Kind, i.Target, i.Why) = (null, null, ProgramWhy);
+            else if (Path.GetExtension(i.Rel).Equals(".url", StringComparison.OrdinalIgnoreCase)) (i.Kind, i.Target) = (null, null);
+            else if (i.Kind == "citizen" && !ContentIndex.IsVisual(i.Target!)) (i.Kind, i.Target, i.Why) = (null, null, T("Files of the game or of FiveM itself are never replaced:"));
             else if (i.Kind == "citizen" && ContentIndex.IsNeverRead(i.Target!)) (i.Kind, i.Target, i.Why) = (null, null, T("FiveM never reads these files, whatever the pack:"));
             else if (IsForbidden(i.Full)) (i.Kind, i.Target, i.Why) = (null, null, ForbiddenWhy);
             else Examine(i, shaders);
@@ -105,6 +107,7 @@ public sealed partial class ImportPlan
         Resolve();
     }
 
+    static string ProgramWhy => T("Programs are never installed:");
     static string ForbiddenWhy => T("FiveM refuses these plugins, and OpenIV.asi even keeps it from starting:");
 
     /// <summary>asi-five/src/Component.cpp: refused under these names, also when the file was renamed.</summary>
@@ -170,8 +173,7 @@ public sealed partial class ImportPlan
         if (IsDocument(i.Rel)) return;
 
         var game = i.Parts[..^1].Any(Gta.IsFolderName);
-        if (ext is ".exe" or ".bat" or ".cmd" or ".com" or ".scr" or ".ps1" or ".vbs" or ".js" or ".msi" or ".lnk") i.Why = T("Programs are never installed:");
-        else if (IsArchive(name)) i.Why = T("Could not be opened (password or damaged file):");
+        if (IsArchive(name)) i.Why = T("Could not be opened (password or damaged file):");
         else if (ext == ".oiv") i.Why = T("OpenIV packages only change GTA V without FiveM:");
         else if (Gta.IsGameFile(name)) i.Why = T("Files of the game or of FiveM itself are never replaced:");
         else if (ext == ".rpf")

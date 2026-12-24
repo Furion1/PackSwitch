@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM tillåter inte det här tillägget.",
  "The server only accepts signed mods, and this one is not.": "Servern godkänner bara signerade moddar, och den här är inte signerad.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "Signaturen är fel: filen är skadad eller har ändrats. Hämta den igen från paketets skapare.",
- "FiveM did not load it. Some servers do not allow it.": "FiveM laddade den inte. Vissa servrar tillåter den inte.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch har avinstallerats, men paketet ”{0}” finns kvar i FiveM.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Så återställer du allt: installera PackSwitch igen, stäng av paketet och avinstallera sedan.",
  "Something went wrong": "Något gick fel",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM vägrar alltid det här packets version av ReShade eller ENB, så effekterna syns inte. Be packets skapare om en annan version.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "Packets ENB-inställningar läggs också i GTA V, eftersom FiveM läser dem där.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nVissa servrar (”pure mode”) vägrar de här ljuden, och FiveM kan inte ansluta till dem. Stäng av packets ljud för att spela där:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM hoppar över de här moddarna. De är gjorda för GTA V utan FiveM (ingen assembly.xml i dem):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM hoppar över de här moddarna. De är gjorda för GTA V utan FiveM (ingen assembly.xml i dem):\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM laddade den inte, och loggen säger inte varför.",
+ "Not enough space on {0} to open this pack.": "Det finns inte tillräckligt med plats på {0} för att öppna packet.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Filen som håller reda på vilket pack som är installerat är skadad. Ta bort den och namnge sedan det nuvarande packet igen:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "Packets ljud är avstängda, så de nya är det också."
 }

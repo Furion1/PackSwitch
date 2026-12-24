@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM erlaubt dieses Plugin nicht.",
  "The server only accepts signed mods, and this one is not.": "Der Server akzeptiert nur signierte Mods, und diese ist nicht signiert.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "Die Signatur stimmt nicht: Die Datei ist beschädigt oder wurde verändert. Hol sie dir neu beim Autor des Packs.",
- "FiveM did not load it. Some servers do not allow it.": "FiveM hat sie nicht geladen. Manche Server erlauben sie nicht.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch wurde deinstalliert, aber das Pack „{0}“ ist noch in FiveM.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "So stellst du alles wieder her: PackSwitch neu installieren, das Pack ausschalten und dann deinstallieren.",
  "Something went wrong": "Etwas ist schiefgelaufen",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM lehnt die ReShade- oder ENB-Version dieses Packs immer ab, daher sind seine Effekte nicht zu sehen. Frag den Autor des Packs nach einer anderen Version.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "Die ENB-Einstellungen dieses Packs kommen auch in GTA V, weil FiveM sie dort liest.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nManche Server („Pure Mode“) lehnen diese Sounds ab, und FiveM kann ihnen nicht beitreten. Schalte die Sounds des Packs aus, um dort zu spielen:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM überspringt diese Mods. Sie wurden für GTA V ohne FiveM gemacht (keine assembly.xml enthalten):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM überspringt diese Mods. Sie wurden für GTA V ohne FiveM gemacht (keine assembly.xml enthalten):\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM hat es nicht geladen, und sein Protokoll nennt keinen Grund.",
+ "Not enough space on {0} to open this pack.": "Auf {0} ist nicht genug Platz, um dieses Pack zu öffnen.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Die Datei, die sich das installierte Pack merkt, ist beschädigt. Lösche sie und benenne das aktuelle Pack dann neu:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "Die Sounds dieses Packs sind ausgeschaltet, die neuen also auch."
 }

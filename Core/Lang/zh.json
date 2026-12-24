@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM 不允许此插件。",
  "The server only accepts signed mods, and this one is not.": "服务器只接受已签名的模组，而这个没有签名。",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "签名无效：文件已损坏或被修改。请从画质包作者处重新获取。",
- "FiveM did not load it. Some servers do not allow it.": "FiveM 没有加载它。有些服务器不允许使用。",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch 已卸载，但画质包“{0}”仍在 FiveM 中。",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "要全部还原：重新安装 PackSwitch，关闭画质包，然后再卸载。",
  "Something went wrong": "出了点问题",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM 始终拒绝此包的 ReShade 或 ENB 版本，因此看不到它的效果。请向作者索取其他版本。",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "此包的 ENB 设置也会放入 GTA V，因为 FiveM 从那里读取。",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\n部分服务器（“pure mode”）拒绝这些声音，FiveM 将无法加入。要在那里玩，请关闭此包的声音：\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM 会跳过这些模组。它们是为不带 FiveM 的 GTA V 制作的（里面没有 assembly.xml）：\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM 会跳过这些模组。它们是为不带 FiveM 的 GTA V 制作的（里面没有 assembly.xml）：\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM 没有加载它，日志中也没有说明原因。",
+ "Not enough space on {0} to open this pack.": "{0} 上的空间不足，无法打开此包。",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "记录已安装包的文件已损坏。请删除它，然后重新为当前包命名：\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "此包的声音已关闭，因此新的声音也是关闭的。"
 }

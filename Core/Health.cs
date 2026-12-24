@@ -86,9 +86,9 @@ public static partial class FiveMLog
                 issues.Add(new(m.Groups[1].Value, m.Groups[2].Value.StartsWith("needs", StringComparison.OrdinalIgnoreCase)
                     ? T("The server only accepts signed mods, and this one is not.")
                     : T("Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.")));
-            // Some servers forbid everything: FiveM then does not even mention the files.
-            foreach (var dll in new[] { "dxgi.dll", "d3d11.dll" }.Where(d => File.Exists(Path.Combine(plugins, d)) && !log.Contains($"plugins/{d}", StringComparison.OrdinalIgnoreCase)))
-                issues.Add(new(dll, T("FiveM did not load it. Some servers do not allow it.")));
+            // FiveM mentions each of these libraries that it finds, loaded or not.
+            foreach (var dll in ReShade.Names.Where(d => File.Exists(Path.Combine(plugins, d)) && !log.Contains($"plugins/{d}", StringComparison.OrdinalIgnoreCase)))
+                issues.Add(new(dll, T("FiveM did not load it, and its log does not say why.")));
             // A file that changed or left since that game is no longer the pack's problem.
             foreach (Match m in sounds)
                 issues.Add(new(m.Groups[2].Value, m.Groups[1].Value.StartsWith("I", StringComparison.OrdinalIgnoreCase)
@@ -109,7 +109,8 @@ public sealed partial class Engine
     {
         if (Active is not { } pack) return null;
         var meta = LoadMeta(pack);
-        var h = FiveMLog.Read(FiveM, meta.LastUsed ?? DateTime.MinValue, ReShade.IsAccepted(Ini));
+        var since = new[] { meta.LastUsed, meta.Changed }.Max() ?? DateTime.MinValue;
+        var h = FiveMLog.Read(FiveM, since, ReShade.IsAccepted(Ini));
         // Turned off or replaced since: no longer this pack's problem.
         var gone = h.Issues.Where(i => i.Sound && (meta.NoSound || !File.Exists(Path.Combine(ContentDir(pack, "gta"), Core.Gta.SoundPath(i.File))))).ToList();
         if (gone.Count > 0) h = h with { Issues = h.Issues.Except(gone).ToList(), State = gone.Count == h.Issues.Count ? HealthState.Unknown : h.State };

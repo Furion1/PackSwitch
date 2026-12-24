@@ -160,6 +160,7 @@ public sealed partial class Engine
             {
                 RemoveGta(tx, state, pack, warnings);
                 InstallGta(tx, state, pack, meta, warnings);
+                meta.Changed = DateTime.Now;
                 SaveState(tx, state);
             }
             SaveMeta(tx, pack, meta);

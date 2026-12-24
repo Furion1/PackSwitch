@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM bu eklentiye izin vermiyor.",
  "The server only accepts signed mods, and this one is not.": "Sunucu yalnızca imzalı modları kabul ediyor, bu ise imzalı değil.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "İmzası hatalı: dosya bozuk veya değiştirilmiş. Paketin yapımcısından yeniden al.",
- "FiveM did not load it. Some servers do not allow it.": "FiveM onu yüklemedi. Bazı sunucular izin vermez.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch kaldırıldı, ancak “{0}” paketi hâlâ FiveM'de.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Her şeyi geri almak için: PackSwitch'i yeniden kur, paketi kapat, sonra kaldır.",
  "Something went wrong": "Bir sorun oluştu",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM bu paketin ReShade veya ENB sürümünü her zaman reddeder, bu yüzden efektleri görünmez. Paketin yapımcısından başka bir sürüm iste.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "Bu paketin ENB ayarları GTA V'ye de gider, çünkü FiveM onları oradan okur.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nBazı sunucular (“pure mode”) bu sesleri reddeder ve FiveM onlara bağlanamaz. Orada oynamak için paketin seslerini kapat:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM bu modları atlayacak. FiveM'siz GTA V için yapılmışlar (içlerinde assembly.xml yok):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM bu modları atlayacak. FiveM'siz GTA V için yapılmışlar (içlerinde assembly.xml yok):\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM bunu yüklemedi ve günlüğünde nedeni yazmıyor.",
+ "Not enough space on {0} to open this pack.": "Bu paketi açmak için {0} sürücüsünde yeterli yer yok.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Yüklü paketi hatırlayan dosya bozulmuş. Dosyayı sil, sonra şu anki pakete yeniden ad ver:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "Bu paketin sesleri kapalı, bu yüzden yeniler de kapalı."
 }

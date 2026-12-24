@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "O FiveM não permite este plugin.",
  "The server only accepts signed mods, and this one is not.": "O servidor só aceita mods assinados, e este não é.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "A assinatura está errada: o arquivo está danificado ou foi alterado. Pegue-o de novo com o autor do pack.",
- "FiveM did not load it. Some servers do not allow it.": "O FiveM não o carregou. Alguns servidores não permitem.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "O PackSwitch foi desinstalado, mas o pack “{0}” ainda está no FiveM.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Para deixar tudo como antes: instale o PackSwitch de novo, desligue o pack e depois desinstale.",
  "Something went wrong": "Algo deu errado",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "O FiveM sempre recusa a versão do ReShade ou ENB deste pack, então os efeitos não vão aparecer. Peça outra versão ao autor do pack.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "As configurações de ENB deste pack também vão para o GTA V, porque o FiveM as lê lá.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nAlguns servidores (“pure mode”) recusam estes sons, e o FiveM não consegue entrar neles. Desligue os sons do pack para jogar lá:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nO FiveM vai ignorar estes mods. Eles foram feitos para o GTA V sem o FiveM (sem assembly.xml dentro):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nO FiveM vai ignorar estes mods. Eles foram feitos para o GTA V sem o FiveM (sem assembly.xml dentro):\n",
+ "FiveM did not load it, and its log does not say why.": "O FiveM não carregou e o registro dele não diz por quê.",
+ "Not enough space on {0} to open this pack.": "Não há espaço suficiente em {0} para abrir este pack.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "O arquivo que lembra qual pack está instalado está danificado. Apague-o e dê um nome ao pack atual de novo:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "Os sons deste pack estão desligados, então os novos também."
 }

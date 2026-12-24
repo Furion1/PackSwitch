@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM tento plugin nepovoluje.",
  "The server only accepts signed mods, and this one is not.": "Server přijímá jen podepsané mody a tento podepsaný není.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "Podpis nesouhlasí: soubor je poškozený nebo byl změněn. Získej ho znovu od autora balíčku.",
- "FiveM did not load it. Some servers do not allow it.": "FiveM ho nenačetl. Některé servery ho nepovolují.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch byl odinstalován, ale balíček „{0}“ je stále ve FiveM.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Jak vše vrátit: znovu nainstaluj PackSwitch, vypni balíček a pak ho odinstaluj.",
  "Something went wrong": "Něco se pokazilo",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM verzi ReShade nebo ENB z tohoto balíčku vždy odmítne, takže jeho efekty neuvidíš. Požádej autora balíčku o jinou verzi.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "Nastavení ENB z tohoto balíčku jde také do GTA V, protože ho tam FiveM čte.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nNěkteré servery („pure mode“) tyto zvuky odmítají a FiveM se k nim nepřipojí. Chceš-li tam hrát, vypni zvuky balíčku:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM tyto mody přeskočí. Jsou vytvořené pro GTA V bez FiveM (uvnitř chybí assembly.xml):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM tyto mody přeskočí. Jsou vytvořené pro GTA V bez FiveM (uvnitř chybí assembly.xml):\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM to nenačetl a jeho protokol neuvádí proč.",
+ "Not enough space on {0} to open this pack.": "Na {0} není dost místa k otevření tohoto balíčku.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Soubor, který si pamatuje nainstalovaný balíček, je poškozený. Smaž ho a pak současný balíček znovu pojmenuj:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "Zvuky tohoto balíčku jsou vypnuté, takže nové také."
 }

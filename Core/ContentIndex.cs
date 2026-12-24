@@ -1,3 +1,4 @@
+using System.Xml;
 using System.Xml.Linq;
 
 namespace PackSwitch.Core;
@@ -13,14 +14,19 @@ public sealed class ContentIndex
         if (!File.Exists(path))
             throw new PackException(T("content_index.xml not found. Start FiveM once, then try again."));
         var index = new ContentIndex();
-        foreach (var cache in XDocument.Load(path).Descendants("Cache"))
-            foreach (var f in XElement.Parse(cache.Value).Descendants("ContentFile"))
-            {
-                var name = (string?)f.Attribute("Name");
-                var hash = (string?)f.Attribute("SHA256Hash");
-                if (name is not null && hash is not null)
-                    index._files[name.Replace('\\', '/')] = ((long)f.Attribute("Size")!, hash);
-            }
+        try
+        {
+            foreach (var cache in XDocument.Load(path).Descendants("Cache"))
+                foreach (var f in XElement.Parse(cache.Value).Descendants("ContentFile"))
+                {
+                    var name = (string?)f.Attribute("Name");
+                    var hash = (string?)f.Attribute("SHA256Hash");
+                    if (name is not null && hash is not null && (long?)f.Attribute("Size") is { } size)
+                        index._files[name.Replace('\\', '/')] = (size, hash);
+                }
+        }
+        // FiveM may be writing it right now.
+        catch (Exception e) when (e is XmlException or FormatException or OverflowException) { index._files.Clear(); }
         if (index._files.Count == 0) throw new PackException(T("content_index.xml cannot be read."));
         return index;
     }

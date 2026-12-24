@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM はこのプラグインを許可していません。",
  "The server only accepts signed mods, and this one is not.": "このサーバーは署名付きの MOD だけを受け付けますが、これには署名がありません。",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "署名が正しくありません。ファイルが壊れているか変更されています。パックの作者から入手し直してください。",
- "FiveM did not load it. Some servers do not allow it.": "FiveM は読み込みませんでした。許可していないサーバーもあります。",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch はアンインストールされましたが、パック「{0}」はまだ FiveM に残っています。",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "すべて元に戻すには、PackSwitch を再インストールし、パックをオフにしてからアンインストールしてください。",
  "Something went wrong": "問題が発生しました",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM はこのパックの ReShade または ENB のバージョンを常に拒否するため、効果は表示されません。別のバージョンをパックの作者に頼んでください。",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "このパックの ENB 設定は GTA V にも入ります。FiveM がそこから読み込むためです。",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\n一部のサーバー（「pure mode」）はこれらのサウンドを拒否し、FiveM は参加できません。そこで遊ぶには、パックのサウンドをオフにしてください：\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM はこれらの MOD を無視します。FiveM なしの GTA V 用に作られています（assembly.xml が入っていません）：\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM はこれらの MOD を無視します。FiveM なしの GTA V 用に作られています（assembly.xml が入っていません）：\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM はこれを読み込みませんでした。ログにも理由は書かれていません。",
+ "Not enough space on {0} to open this pack.": "{0} の空き容量が足りないため、このパックを開けません。",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "インストール中のパックを記録するファイルが壊れています。削除してから、現在のパックにもう一度名前を付けてください：\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "このパックのサウンドはオフなので、新しいサウンドもオフです。"
 }

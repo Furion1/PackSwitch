@@ -119,6 +119,13 @@ var tests = new (string, Action)[]
     ("uninstall: FiveM and GTA back, packs kept", T.LeaveApp),
     ("ReShade: same rules as FiveM", T.ReShadeRules),
     ("ReShade: line added, rest of the file kept", T.ReShadeLine),
+    ("review: read-only folders do not block the app", T.ReadOnlyFolders),
+    ("review: damaged files are explained or replaced", T.Damaged),
+    ("review: adding asks before replacing what was tuned", T.AddTuned),
+    ("review: adding leaves the pack's own choices alone", T.AddParts),
+    ("review: settings on another drive follow the pack", T.SettingsOtherDrive),
+    ("review: changed leftovers belong to the user", T.ChangedLeftover),
+    ("review: bad archives, programs, volumes, full drive", T.BadArchives),
     ("languages: plurals, order of names, dates", T.Languages),
 };
 var failed = 0;
@@ -370,7 +377,7 @@ static class T
         using (var p = b.Plan(e, sz)) Eq("mods:r.rpf plugins:dxgi.dll", Kinds(p));
         var bad = Path.Combine(b.Root, "src", "bad.zip");
         using (var a = ZipFile.Open(bad, ZipArchiveMode.Create)) using (var w = new StreamWriter(a.CreateEntry("../../evil.rpf").Open())) w.Write("x");
-        Throws<IOException>(() => b.Plan(e, bad)); True(!File.Exists(Path.Combine(b.Root, "evil.rpf")), "escaped");
+        Throws<PackException>(() => b.Plan(e, bad)); True(!File.Exists(Path.Combine(b.Root, "evil.rpf")), "escaped");
         File.WriteAllText(Path.Combine(b.Root, "src", "broken.7z"), "nope"); Throws<PackException>(() => b.Plan(e, Path.Combine(b.Root, "src", "broken.7z")));
         Eq(0, Directory.GetDirectories(b.L, "_extraction-*").Length, "extraction left");
     }
@@ -509,6 +516,118 @@ static class T
         Log(4, "Error: Detected modified game files (packfile x64/audio/sfx/RESIDENT.rpf).\nFound encryption type OPEN."); h = e.CheckHealth()!; Eq(HealthState.Bad, h.State); True(h.Issues.Single() is { Sound: true, File: "RESIDENT.rpf" } i && i.Why.Contains("ArchiveFix"), "sound");
         Log(5, "Error: Invalid modified game files (x64/audio/sfx/RESIDENT.rpf)\nThe server you are trying to join has enabled 'pure mode'"); True(e.CheckHealth()!.Issues.Single().Why.Contains("server"), "server");
         e.SetGtaParts("A", false, true); h = e.CheckHealth()!; Eq(0, h.Issues.Count); Eq(HealthState.Unknown, h.State);
+    }
+    public static void ReadOnlyFolders()
+    {
+        using var b = new Box(); var e = b.Two(); e.Activate(null);
+        void Lock(string d) => new DirectoryInfo(d).Attributes |= FileAttributes.ReadOnly;
+        Lock(Path.Combine(b.F, "mods")); e.Activate("A"); True(!Directory.Exists(Path.Combine(b.L, "_tmp")), "tmp left"); Lock(Path.Combine(b.F, "mods")); e.Activate("B"); Eq("mod b", b.R("mods/b.rpf")); e.Activate("A"); Eq("visual a", b.R("citizen/common/data/visualsettings.dat"));
+        // Leftovers of an import, one of them still in use.
+        var used = Path.Combine(b.L, "_extraction-1", "in", "x.rpf"); Box.W(used, "x"); Lock(Path.GetDirectoryName(used)!); Box.W(Path.Combine(b.L, "_extraction-2", "in", "y.rpf"), "y"); Lock(Path.Combine(b.L, "_extraction-2", "in"));
+        using (File.Open(used, FileMode.Open, FileAccess.Read, FileShare.Read)) { Eq("A", b.E().Active); True(!Directory.Exists(Path.Combine(b.L, "_extraction-2")), "not cleaned"); }
+        b.E(); True(!Directory.Exists(Path.Combine(b.L, "_extraction-1")), "not cleaned later");
+        // What an earlier switch could not delete never mixes with the next one.
+        Box.W(Path.Combine(b.L, "_tmp", "0", "mods", "old.rpf"), "old"); e.Activate("B"); Eq("mod b", b.R("mods/b.rpf")); True(!Directory.Exists(Path.Combine(b.L, "_tmp")), "tmp left");
+        Eq(b.F, Engine.FindFiveM(b.F)); Eq(b.F, Engine.FindFiveM(Path.GetDirectoryName(b.F)!)); Eq(null, Engine.FindFiveM(b.L));
+    }
+    public static void Damaged()
+    {
+        using var b = new Box().Game(true); var e = b.Packs(); e.Activate("A"); var state = Path.Combine(b.L, "_etat.json");
+        foreach (var bad in new[] { "", "\0\0\0\0", "null", "{\"Active\":" }) { File.WriteAllText(state, bad); Eq("A", e.Active); }
+        e.Activate("B"); Eq("B", b.E().Active); Eq("enb b", b.RG("d3d11.dll"));
+        foreach (var f in Directory.GetFiles(b.L, "_etat*")) File.WriteAllText(f, "\0\0");
+        True(Throws<PackException>(() => e.ListPacks()).Message.Contains("_etat.json"), "message"); True(new Report(Path.Combine(b.L, "_errors.log")).Write(e, "1").Contains("Packs: not readable"), "report");
+        File.Delete(state); Eq(null, e.Active);
+        var index = Path.Combine(b.F, "content_index.xml"); var good = File.ReadAllText(index);
+        foreach (var bad in new[] { "", good[..(good.Length / 2)], good.Replace("Size=", "Taille=") }) { File.WriteAllText(index, bad); Throws<PackException>(() => e.HasUnsavedSetup()); }
+        var config = Path.Combine(b.Root, "c.json"); Files.ReplaceText(config, "1"); Files.ReplaceText(config, "2"); Eq("2", File.ReadAllText(config)); True(!File.Exists(config + ".tmp"), "tmp");
+    }
+    public static void AddTuned()
+    {
+        using var b = new Box().Game(true); var e = b.E();
+        var src = b.Src("p", ("mods/a.rpf", "a"), ("GTA V/d3d11.dll", "d"), ("GTA V/enbseries.ini", "author"), ("GTA V/enbseries/a.fx", "fx"), ("citizen/common/data/visualsettings.dat", "author"));
+        using (var p = b.Plan(e, src)) e.Import(p, "A");
+        e.Activate("A"); File.WriteAllText(Path.Combine(b.G, "enbseries.ini"), "tuned"); File.WriteAllText(Path.Combine(b.F, "citizen/common/data/visualsettings.dat"), "tuned");
+        Box.W(Path.Combine(src, "mods/new.rpf"), "new");
+        using var q = b.Plan(e, src); Eq("citizen\\common\\data\\visualsettings.dat,gta\\enbseries.ini", string.Join(",", e.Replaced(q, "A").Order()));
+        e.AddTo(q, "A", keep: true); Eq("tuned", b.RG("enbseries.ini")); Eq("tuned", b.R("citizen/common/data/visualsettings.dat")); Eq("new", b.R("mods/new.rpf"));
+        Eq(2, e.Replaced(q, "A").Count); e.AddTo(q, "A"); Eq("author", b.RG("enbseries.ini")); Eq("author", b.R("citizen/common/data/visualsettings.dat")); Eq(0, e.Replaced(q, "A").Count);
+    }
+    public static void AddParts()
+    {
+        using var b = new Box().Game(true); var e = b.E(); const string r = "x64/audio/sfx/RESIDENT.rpf", w = "x64/audio/sfx/WEAPONS_PLAYER.rpf", solo = "mods/update/update.rpf";
+        PackInfo I(string n) => e.ListPacks().Single(p => p.Name == n);
+        ImportPlan New(string n) => b.Plan(e, b.Src(n, ("mods/" + n + ".rpf", n), ("PACK SON/WEAPONS_PLAYER.rpf", n), ("GTA V/mods/x64/new.rpf", n)));
+        using (var p = b.Plan(e, b.Src("a", ("mods/a.rpf", "a"), ("PACK SON/RESIDENT.rpf", "son a"), ("GTA V/" + solo, "solo a")))) e.Import(p, "A", solo: true);
+        e.Activate("A"); Eq("solo a", b.RG(solo));
+        // New ones not wanted: left out, and what the pack had stays on.
+        using (var p = New("n1")) Eq(0, e.AddTo(p, "A", false, false, false).Count);
+        Eq("solo a", b.RG(solo)); Eq("son a", b.RG(r)); Eq("base " + w, b.RG(w)); True(I("A") is { SoloOn: true, SoundOn: true, Solo: 1, Sounds: 1, Mods: 2 }, "parts");
+        // Sounds the user turned off stay off, with a word about it. Ticked single-player mods come on.
+        e.SetGtaParts("A", false, true, false);
+        using (var p = New("n2")) Eq(1, e.AddTo(p, "A", false, true, true).Count);
+        Eq("base " + r, b.RG(r)); Eq("solo a", b.RG(solo)); Eq("n2", b.RG("mods/x64/new.rpf")); True(I("A") is { SoloOn: true, SoundOn: false, Sounds: 2 }, "parts 2");
+        // A pack without such files gets them the way the user chose.
+        using (var p = b.Plan(e, b.Src("c", ("mods/c.rpf", "c")))) e.Import(p, "C");
+        using (var p = New("n3")) e.AddTo(p, "C", false, false, false); True(I("C") is { SoloOn: false, SoundOn: false, Sounds: 1, Solo: 1 }, "parts 3");
+        // All or nothing.
+        using (var p = b.Plan(e, b.Src("d", ("mods/d.rpf", "d")))) e.Import(p, "D"); e.Activate("D"); var before = b.SnapG();
+        using (var p = New("n4")) using (File.Open(Path.Combine(b.G, w), FileMode.Open, FileAccess.Read, FileShare.Read)) Throws<IOException>(() => e.AddTo(p, "D", false, true, true));
+        SameSnap(before, b.SnapG(), "half added"); True(I("D") is { Sounds: 0, Mods: 1 }, "pack changed");
+        // A game played before the change says nothing about it.
+        Box.W(Path.Combine(b.F, "logs", $"CitizenFX_log_{DateTime.UtcNow.AddSeconds(1):yyyy-MM-dd'T'HHmmss}.log"), "Creating backbuffer\n"); Eq(HealthState.Good, e.CheckHealth()!.State); Thread.Sleep(1100);
+        using (var p = b.Plan(e, b.Src("n5", ("mods/n5.rpf", "x")))) e.AddTo(p, "D"); Eq(HealthState.Unknown, e.CheckHealth()!.State);
+    }
+    public static void SettingsOtherDrive()
+    {
+        var other = DriveInfo.GetDrives().FirstOrDefault(x => x is { IsReady: true, DriveType: DriveType.Fixed } && x.AvailableFreeSpace > 5L << 30 && char.ToUpper(x.Name[0]) != char.ToUpper(Path.GetTempPath()[0]));
+        if (other is null) { Console.WriteLine("      (no second drive here)"); return; }
+        var dir = Path.Combine(other.Name, "packfivem-test-" + Guid.NewGuid().ToString("N")[..8]); var file = Path.Combine(dir, "gta5_settings.xml");
+        try
+        {
+            using var b = new Box(); b.SetupA(); Box.W(file, "own"); var e = new Engine(b.F, b.L, file, () => false); e.SaveCurrentAs("A"); File.WriteAllText(file, "of a");
+            using (var p = b.Plan(e, b.Src("b", ("mods/b.rpf", "b")))) e.Import(p, "B");
+            e.Activate("B"); File.WriteAllText(file, "of b"); e.Activate("A"); Eq("of a", File.ReadAllText(file)); e.Activate("B"); Eq("of b", File.ReadAllText(file));
+            for (var step = 0; step < 30; step += 3) { Crash(step, true, () => e.Activate("A")); e = new Engine(b.F, b.L, file, () => false); Eq(e.Active == "A" ? "of a" : "of b", File.ReadAllText(file), "crash " + step); if (e.Active == "A") e.Activate("B"); }
+            Eq("gta5_settings.xml", string.Join(",", Directory.GetFileSystemEntries(dir).Select(Path.GetFileName)));
+        }
+        finally { if (Directory.Exists(dir)) Files.DeleteDirectory(dir); }
+    }
+    public static void ChangedLeftover()
+    {
+        using var b = new Box(); var e = b.E(); const string v = "citizen/common/data/visualsettings.dat"; File.Delete(Path.Combine(b.F, v));
+        using (var p = b.Plan(e, b.Src("a", ("mods/a.rpf", "a"), (v, "of a")))) e.Import(p, "A"); File.WriteAllText(Path.Combine(b.F, v), "first");
+        // The state names the file as left over by an earlier pack.
+        File.WriteAllText(Path.Combine(b.L, "_etat.json"), System.Text.Json.JsonSerializer.Serialize(new { Active = (string?)null, Leftovers = new Dictionary<string, string> { [v["citizen/".Length..].Replace('/', '\\')] = Files.Sha256(Path.Combine(b.F, v)) } }));
+        e.SaveCurrentAs("Same"); True(!File.Exists(Path.Combine(b.L, "Same", v)), "another pack's file"); 
+        using var c = new Box(); e = c.E(); File.WriteAllText(Path.Combine(c.F, v), "first");
+        File.WriteAllText(Path.Combine(c.L, "_etat.json"), System.Text.Json.JsonSerializer.Serialize(new { Active = (string?)null, Leftovers = new Dictionary<string, string> { [v["citizen/".Length..].Replace('/', '\\')] = Files.Sha256(Path.Combine(c.F, v)) } }));
+        File.WriteAllText(Path.Combine(c.F, v), "mine"); True(e.HasUnsavedSetup(), "unsaved"); e.SaveCurrentAs("Mine"); Eq("mine", File.ReadAllText(Path.Combine(c.L, "Mine", v)));
+        e.Duplicate("Mine", "Copy"); Eq("mine", File.ReadAllText(Path.Combine(c.L, "Copy", v)));
+    }
+    public static void BadArchives()
+    {
+        using var b = new Box(); var e = b.E(); var src = Path.Combine(b.Root, "src"); Directory.CreateDirectory(src);
+        var zip = Path.Combine(src, "ok.zip"); using (var z = ZipFile.Open(zip, ZipArchiveMode.Create)) { using (var o = z.CreateEntry("mods/a.rpf", CompressionLevel.NoCompression).Open()) o.Write(B("HELLOHELLO")); z.CreateEntry("vide/"); }
+        using (var p = b.Plan(e, zip)) Eq("mods:a.rpf", Kinds(p));
+        var bytes = File.ReadAllBytes(zip); bytes[bytes.AsSpan().IndexOf("HELLO"u8)] = (byte)'X'; var bad = Path.Combine(src, "bad.zip"); File.WriteAllBytes(bad, bytes); Throws<PackException>(() => b.Plan(e, bad));
+        var secret = Path.Combine(src, "secret.zip"); Box.W(Path.Combine(src, "s/mods/a.rpf"), "content");
+        void Seven(params string[] a) { using var pr = Process.Start(new ProcessStartInfo(@"C:\Program Files\7-Zip\7z.exe", ["a", "-bso0", "-bsp0", .. a]) { UseShellExecute = false })!; pr.WaitForExit(); Eq(0, pr.ExitCode, "7z"); }
+        Seven("-pabc", "-mx0", secret, Path.Combine(src, "s", "*")); Throws<PackException>(() => b.Plan(e, secret));
+        // Programs are left out wherever they are, also from a shared pack.
+        foreach (var note in new[] { false, true })
+        {
+            var d = b.Src("prog" + note, ("mods/a.rpf", "a"), ("mods/x.exe", "x"), ("plugins/INSTALL.bat", "x"), ("plugins/r.lnk", "x"), ("plugins/dxgi.dll", "d")); if (note) Box.W(Path.Combine(d, "packswitch.json"), "{\"Format\":1}");
+            using var p = b.Plan(e, d); Eq("mods:a.rpf plugins:dxgi.dll", Kinds(p)); Eq(3, p.Ignored.Count); True(p.Ignored.All(i => p.WhyIgnored(i)!.StartsWith("Programs")), "why");
+        }
+        // All volumes dropped together: the first one is enough. 7-Zip looks at the content, not at the name.
+        var one = Path.Combine(src, "Mon pack.part1.rar"); File.Copy(zip, one); var two = Path.Combine(src, "Mon pack.part2.rar"); File.WriteAllText(two, "volume");
+        using (var p = b.Plan(e, two, one)) { Eq("mods:a.rpf", Kinds(p)); Eq("Mon pack", p.SuggestedName); }
+        // The drive fills up while an archive opens: stopped, and nothing stays behind.
+        var big = Path.Combine(src, "big.7z"); Seven(big, Path.Combine(src, "s", "*")); var asked = 0;
+        Files.FreeHook.Value = () => asked++ == 0 ? 1L << 40 : 1 << 20;
+        try { True(Throws<PackException>(() => b.Plan(e, big)).Message.Contains("to open this pack"), "message"); } finally { Files.FreeHook.Value = null; }
+        Eq(0, Directory.GetDirectories(b.L, "_extraction-*").Length);
     }
     public static void NothingAsked()
     {

@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM nie zezwala na tę wtyczkę.",
  "The server only accepts signed mods, and this one is not.": "Serwer przyjmuje tylko podpisane mody, a ten nie jest podpisany.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "Podpis jest nieprawidłowy: plik jest uszkodzony lub został zmieniony. Pobierz go ponownie od autora paczki.",
- "FiveM did not load it. Some servers do not allow it.": "FiveM go nie wczytał. Niektóre serwery na to nie pozwalają.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch został odinstalowany, ale paczka „{0}” nadal jest w FiveM.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Aby wszystko przywrócić: zainstaluj ponownie PackSwitch, wyłącz paczkę, a potem go odinstaluj.",
  "Something went wrong": "Coś poszło nie tak",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM zawsze odrzuca wersję ReShade lub ENB z tej paczki, więc jej efektów nie będzie widać. Poproś autora paczki o inną wersję.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "Ustawienia ENB z tej paczki trafiają też do GTA V, bo tam czyta je FiveM.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nNiektóre serwery („pure mode”) odrzucają te dźwięki i FiveM nie może do nich dołączyć. Wyłącz dźwięki paczki, żeby tam grać:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM pominie te mody. Zrobiono je dla GTA V bez FiveM (brak assembly.xml w środku):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM pominie te mody. Zrobiono je dla GTA V bez FiveM (brak assembly.xml w środku):\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM tego nie wczytał, a jego dziennik nie podaje przyczyny.",
+ "Not enough space on {0} to open this pack.": "Za mało miejsca na {0}, żeby otworzyć tę paczkę.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Plik, który pamięta zainstalowaną paczkę, jest uszkodzony. Usuń go, a potem ponownie nazwij obecną paczkę:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "Dźwięki tej paczki są wyłączone, więc nowe też."
 }

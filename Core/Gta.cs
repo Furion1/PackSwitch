@@ -100,7 +100,7 @@ public static partial class Gta
     {
         var parts = rel.Split('\\');
         var ext = Path.GetExtension(rel).ToLowerInvariant();
-        if (ext is ".exe" or ".bat" or ".cmd" or ".com" or ".scr" or ".ps1" or ".vbs" or ".js" or ".msi" or ".lnk" or ".url") return false;
+        if (Files.IsProgram(rel) || ext == ".url") return false;
         if (parts.Length == 1) return ext is ".dll" or ".asi" or ".ini" or ".addon" or ".addon64" && !GameDlls.Contains(rel);
         if (Folders.Contains(parts[0], StringComparer.OrdinalIgnoreCase)) return true;
         if (parts[0].Equals("mods", StringComparison.OrdinalIgnoreCase)) return IsGameLayout(parts[1]);

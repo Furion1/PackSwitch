@@ -41,10 +41,55 @@ public static class Files
 
     public static void DeleteDirectory(string dir)
     {
-        foreach (var f in All(dir))
-            if (File.GetAttributes(f).HasFlag(FileAttributes.ReadOnly)) File.SetAttributes(f, FileAttributes.Normal);
+        // Folders too: Windows does not delete a read-only one, and marks some folders that way by itself.
+        var root = new DirectoryInfo(dir);
+        foreach (var x in root.EnumerateFileSystemInfos("*", Recursive).Prepend(root))
+            if (x.Attributes.HasFlag(FileAttributes.ReadOnly)) x.Attributes &= ~FileAttributes.ReadOnly;
         Directory.Delete(dir, true);
     }
+
+    /// <summary>Deletes a folder nobody needs any more. One that is still in use stays until the next time.</summary>
+    public static void TryDeleteDirectory(string dir)
+    {
+        try { if (Directory.Exists(dir)) DeleteDirectory(dir); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>
+    /// Asks Windows to really write the file now, so that a power cut cannot leave it empty. Not worth
+    /// failing for: without it, the file is written a few seconds later.
+    /// </summary>
+    static void Flush(string path)
+    {
+        try
+        {
+            var a = File.GetAttributes(path);
+            if (a.HasFlag(FileAttributes.ReadOnly)) File.SetAttributes(path, a & ~FileAttributes.ReadOnly);
+            using (var s = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) s.Flush(true);
+            if (a.HasFlag(FileAttributes.ReadOnly)) File.SetAttributes(path, a);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Copies a file that must survive a power cut.</summary>
+    public static void Copy(string src, string dst) { File.Copy(src, dst); Flush(dst); }
+
+    /// <summary>Writes a text that must survive a power cut.</summary>
+    public static void WriteText(string path, string text) { File.WriteAllText(path, text); Flush(path); }
+
+    /// <summary>Replaces a text file in one step: at any moment there is a complete one, the old or the new.</summary>
+    public static void ReplaceText(string path, string text)
+    {
+        WriteText(path + ".tmp", text);
+        File.Move(path + ".tmp", path, true);
+    }
+
+    /// <summary>Test hook: free space to believe in.</summary>
+    public static readonly AsyncLocal<Func<long>?> FreeHook = new();
+    public static long Free(string path) => FreeHook.Value?.Invoke() ?? new DriveInfo(Path.GetPathRoot(path)!).AvailableFreeSpace;
+
+    /// <summary>Files that Windows runs when they are opened. No pack needs them.</summary>
+    public static bool IsProgram(string path) => Path.GetExtension(path).ToLowerInvariant() is ".exe" or ".bat" or ".cmd" or ".com" or ".pif" or ".scr" or ".ps1" or ".vbs" or ".vbe"
+        or ".js" or ".jse" or ".wsf" or ".hta" or ".msi" or ".reg" or ".jar" or ".lnk";
 
     public static string Sha256(string path)
     {
@@ -74,7 +119,7 @@ public static class Files
         {
             var to = Path.Combine(dst, Path.GetRelativePath(src, f));
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            File.Copy(f, to);
+            Copy(f, to);
         }
     }
 

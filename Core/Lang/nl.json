@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM staat deze plugin niet toe.",
  "The server only accepts signed mods, and this one is not.": "De server accepteert alleen ondertekende mods, en deze is dat niet.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "De handtekening klopt niet: het bestand is beschadigd of aangepast. Haal het opnieuw bij de maker van het pack.",
- "FiveM did not load it. Some servers do not allow it.": "FiveM heeft het niet geladen. Sommige servers staan het niet toe.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch is verwijderd, maar het pack “{0}” zit nog in FiveM.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Zo zet je alles terug: installeer PackSwitch opnieuw, zet het pack uit en verwijder het daarna.",
  "Something went wrong": "Er ging iets mis",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM weigert de ReShade- of ENB-versie van dit pack altijd, dus de effecten zijn niet te zien. Vraag de maker van het pack om een andere versie.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "De ENB-instellingen van dit pack gaan ook naar GTA V, omdat FiveM ze daar leest.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nSommige servers (‘pure mode’) weigeren deze geluiden, en FiveM kan er niet op komen. Zet de geluiden van het pack uit om daar te spelen:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM slaat deze mods over. Ze zijn gemaakt voor GTA V zonder FiveM (geen assembly.xml erin):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM slaat deze mods over. Ze zijn gemaakt voor GTA V zonder FiveM (geen assembly.xml erin):\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM heeft het niet geladen en het logboek zegt niet waarom.",
+ "Not enough space on {0} to open this pack.": "Niet genoeg ruimte op {0} om dit pack te openen.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Het bestand dat onthoudt welk pack is geïnstalleerd, is beschadigd. Verwijder het en geef het huidige pack opnieuw een naam:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "De geluiden van dit pack staan uit, dus de nieuwe ook."
 }

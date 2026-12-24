@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM не разрешает этот плагин.",
  "The server only accepts signed mods, and this one is not.": "Сервер принимает только подписанные моды, а этот не подписан.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "Подпись неверна: файл повреждён или изменён. Возьми его заново у автора пака.",
- "FiveM did not load it. Some servers do not allow it.": "FiveM его не загрузил. Некоторые серверы это запрещают.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch удалён, но пак «{0}» всё ещё в FiveM.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Чтобы всё вернуть: снова установи PackSwitch, выключи пак, а затем удали программу.",
  "Something went wrong": "Что-то пошло не так",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM всегда отклоняет версию ReShade или ENB из этого пака, поэтому эффектов не будет видно. Попроси у автора пака другую версию.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "Настройки ENB этого пака попадут и в GTA V, потому что FiveM читает их оттуда.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nНекоторые серверы («pure mode») не принимают эти звуки, и FiveM не сможет к ним подключиться. Чтобы играть там, выключи звуки пака:\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM пропустит эти моды. Они сделаны для GTA V без FiveM (внутри нет assembly.xml):\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM пропустит эти моды. Они сделаны для GTA V без FiveM (внутри нет assembly.xml):\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM не загрузил этот файл, и в журнале причина не указана.",
+ "Not enough space on {0} to open this pack.": "На {0} не хватает места, чтобы открыть этот пак.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Файл, который помнит установленный пак, повреждён. Удали его, затем снова назови текущий пак:\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "Звуки этого пака выключены, поэтому новые тоже."
 }

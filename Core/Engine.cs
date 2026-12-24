@@ -53,6 +53,8 @@ public sealed partial class Engine
         [JsonIgnore] public bool SoloOn => Solo ?? !NoGta;
         /// <summary>Last game whose problems the user has read.</summary>
         public DateTime? Seen { get; set; }
+        /// <summary>Last change of what this pack installs. Earlier games say nothing about it.</summary>
+        public DateTime? Changed { get; set; }
     }
 
     static readonly string[] Movable = ["mods", "plugins"];
@@ -73,7 +75,7 @@ public sealed partial class Engine
         _running = isRunning ?? (() => IsFiveMRunning(FiveM));
         _gtaRunning = isGtaRunning ?? IsGtaRunning;
         Gta = gta;
-        if (!File.Exists(Path.Combine(FiveM, "content_index.xml")) || !Directory.Exists(Path.Combine(FiveM, "citizen")))
+        if (!IsFiveM(FiveM))
             throw new PackException(T("This is not a valid FiveM.app folder."));
         if (!string.Equals(Path.GetPathRoot(FiveM), Path.GetPathRoot(Library), StringComparison.OrdinalIgnoreCase))
             throw new PackException(T("The pack library must be on the same drive as FiveM."));
@@ -82,12 +84,19 @@ public sealed partial class Engine
         Directory.CreateDirectory(Library);
         RecoveredAtStart = Transaction.Recover(Library);
         foreach (var d in Directory.GetDirectories(Library, "_extraction-*").Concat(Directory.GetDirectories(Library, "_preparation-*")))
-            Files.DeleteDirectory(d);
+            Files.TryDeleteDirectory(d);
     }
+
+    public static bool IsFiveM(string folder) => File.Exists(Path.Combine(folder, "content_index.xml")) && Directory.Exists(Path.Combine(folder, "citizen"));
+
+    /// <summary>The FiveM.app folder, when the user chose it or the FiveM folder around it.</summary>
+    public static string? FindFiveM(string chosen) => new[] { chosen, Path.Combine(chosen, "FiveM.app") }.FirstOrDefault(IsFiveM);
 
     // ---- paths and state
 
     string StateFile => Path.Combine(Library, "_etat.json");
+    /// <summary>Same content, for the day the first file is damaged.</summary>
+    string StateCopy => Path.Combine(Library, "_etat.copie.json");
     string PackDir(string pack) => Path.Combine(Library, pack);
     string Live(string kind) => Path.Combine(FiveM, kind);
     string LiveCitizen(string rel) => Path.Combine(FiveM, "citizen", rel);
@@ -99,9 +108,15 @@ public sealed partial class Engine
     State LoadState()
     {
         if (!File.Exists(StateFile)) return new State();
-        var s = JsonSerializer.Deserialize<State>(File.ReadAllText(StateFile)) ?? new State();
-        s.Leftovers = new Dictionary<string, string>(s.Leftovers, StringComparer.OrdinalIgnoreCase);
-        return s;
+        foreach (var file in new[] { StateFile, StateCopy }.Where(File.Exists))
+            try
+            {
+                if (JsonSerializer.Deserialize<State>(File.ReadAllText(file)) is not { Leftovers: not null } s) continue;
+                s.Leftovers = new Dictionary<string, string>(s.Leftovers, StringComparer.OrdinalIgnoreCase);
+                return s;
+            }
+            catch (JsonException) { }
+        throw new PackException(T($"The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{StateFile}"));
     }
 
     public string? Active => LoadState().Active;
@@ -165,7 +180,10 @@ public sealed partial class Engine
     }
 
     void SaveMeta(Transaction tx, string pack, Meta meta) => tx.WriteText(Path.Combine(PackDir(pack), "pack.json"), JsonSerializer.Serialize(meta, Json));
-    void SaveState(Transaction tx, State state) => tx.WriteText(StateFile, JsonSerializer.Serialize(state, Json));
+    void SaveState(Transaction tx, State state)
+    {
+        foreach (var file in new[] { StateFile, StateCopy }) tx.WriteText(file, JsonSerializer.Serialize(state, Json));
+    }
 
     // ---- citizen
 
@@ -178,9 +196,12 @@ public sealed partial class Engine
             .Select(f => f.Rel).ToList();
     }
 
+    /// <summary>A modded file an earlier pack had to leave in place. Not when the user changed it since.</summary>
+    bool IsLeftover(State s, string rel) => s.Leftovers.TryGetValue(rel, out var h) && h == Files.Sha256(LiveCitizen(rel));
+
     bool HasUnsaved(State s, ContentIndex index) =>
         Movable.Any(k => Files.HasFiles(Live(k)))
-        || CustomCitizen(index).Any(r => !(s.Leftovers.TryGetValue(r, out var h) && h == Files.Sha256(LiveCitizen(r))));
+        || CustomCitizen(index).Any(r => !IsLeftover(s, r));
 
     /// <summary>True when FiveM holds mods that belong to no pack.</summary>
     public bool HasUnsavedSetup()
@@ -270,7 +291,7 @@ public sealed partial class Engine
                 meta.LastUsed = DateTime.Now;
                 SaveMeta(tx, name, meta);
             }
-            tx.WriteText(StateFile, JsonSerializer.Serialize(state, Json));
+            SaveState(tx, state);
             tx.Commit();
             return warnings;
         }
@@ -296,7 +317,7 @@ public sealed partial class Engine
             var live = LiveCitizen(rel);
             var master = Path.Combine(PackDir(pack), "citizen", rel);
             // A leftover from an earlier pack does not belong to this one.
-            var foreign = !File.Exists(master) && state.Leftovers.TryGetValue(rel, out var h) && h == Files.Sha256(live);
+            var foreign = !File.Exists(master) && IsLeftover(state, rel);
             if (!foreign)
             {
                 if (File.Exists(master) && !Files.Same(live, master)) tx.Discard(master);
@@ -342,8 +363,9 @@ public sealed partial class Engine
             if (File.Exists(_settings))
             {
                 // Settings can sit on another drive, where a move into the library is not possible.
-                if (string.Equals(Path.GetPathRoot(_settings), Path.GetPathRoot(Library), StringComparison.OrdinalIgnoreCase)) tx.Discard(_settings);
-                else return;
+                var folder = Path.GetDirectoryName(_settings)!;
+                if (!string.Equals(Path.GetPathRoot(folder), Path.GetPathRoot(Library), StringComparison.OrdinalIgnoreCase)) tx.UseArea(folder, Path.Combine(folder, "PackSwitch-tmp"));
+                tx.Discard(_settings);
             }
             tx.Copy(SavedSettings(pack), _settings);
         }
@@ -362,11 +384,11 @@ public sealed partial class Engine
             using var tx = new Transaction(Library);
             tx.MakeDirectory(PackDir(name));
             foreach (var rel in CustomCitizen(index))
-                if (!state.Leftovers.ContainsKey(rel)) tx.Copy(LiveCitizen(rel), Path.Combine(PackDir(name), "citizen", rel));
+                if (!IsLeftover(state, rel)) tx.Copy(LiveCitizen(rel), Path.Combine(PackDir(name), "citizen", rel));
             if (_settings is not null && File.Exists(_settings)) tx.Copy(_settings, SavedSettings(name));
             tx.WriteText(Path.Combine(PackDir(name), "pack.json"), JsonSerializer.Serialize(new Meta { LastUsed = DateTime.Now }, Json));
             state.Active = name;
-            tx.WriteText(StateFile, JsonSerializer.Serialize(state, Json));
+            SaveState(tx, state);
             tx.Commit();
         }
     }
@@ -406,10 +428,13 @@ public sealed partial class Engine
 
     void EnsureSpace(long bytes) => EnsureSpace(Library, bytes);
 
+    /// <summary>Always left free on a drive.</summary>
+    internal const long Spare = 1L << 30;
+
     internal static void EnsureSpace(string folder, long bytes)
     {
-        var free = new DriveInfo(Path.GetPathRoot(folder)!).AvailableFreeSpace;
-        if (free < bytes + (1L << 30))
+        var free = Files.Free(folder);
+        if (free < bytes + Spare)
             throw new PackException(T($"Not enough space on {Path.GetPathRoot(folder)}: {Files.FormatSize(bytes)} + 1 GB spare is needed, {Files.FormatSize(free)} is left."));
     }
 
@@ -446,11 +471,11 @@ public sealed partial class Engine
         if (CoverOf(name) is { } cover) jobs["cover.jpg"] = cover;
         if (name == Active)
         {
-            var left = LoadState().Leftovers;
-            foreach (var r in CustomCitizen(LoadIndex())) if (!left.ContainsKey(r)) jobs["citizen\\" + r] = LiveCitizen(r);
+            var state = LoadState();
+            foreach (var r in CustomCitizen(LoadIndex())) if (!IsLeftover(state, r)) jobs["citizen\\" + r] = LiveCitizen(r);
             if (settings && _settings is not null && File.Exists(_settings)) jobs["settings\\gta5_settings.xml"] = _settings;
             // ENB settings tuned since the pack was installed.
-            if (LoadState().Gta is { } g)
+            if (state.Gta is { } g)
                 foreach (var unit in g.Units.Where(u => !Core.Gta.IsSound(u)))
                 {
                     var live = Path.Combine(g.Root, unit);
@@ -514,43 +539,78 @@ public sealed partial class Engine
         }
     }
 
-    /// <summary>Files of the pack that adding this content would replace.</summary>
-    public List<string> Replaced(ImportPlan plan, string pack) => plan.Found
-        .Where(f => { var d = Path.Combine(ContentDir(pack, f.Kind), f.Rel); return File.Exists(d) && !Files.Same(d, f.Source); })
-        .Select(f => f.Kind + "\\" + f.Rel).ToList();
+    /// <summary>
+    /// What a pack takes from an import, and the settings it has afterwards. The user's choice is about the new
+    /// files: sounds or single-player mods the pack already has are never turned off, nor its sounds turned on.
+    /// </summary>
+    /// <param name="sound">Whether the new sounds are wanted. Null when nobody was asked.</param>
+    /// <param name="solo">The same for single-player mods, which are only wanted when the user ticks them.</param>
+    List<ImportFile> Taken(ImportPlan plan, string pack, Meta meta, bool? sound, bool? solo, List<string> warnings)
+    {
+        var dir = Path.Combine(PackDir(pack), "gta");
+        var own = Files.All(dir).Select(f => Path.GetRelativePath(dir, f)).ToList();
+        var files = plan.Found.ToList();
+        void Part(Func<string, bool> which, bool? choice, bool on, Action<bool> turn, Action? stayOff)
+        {
+            if (choice is not { } wanted || !files.Any(f => f.Kind == "gta" && which(f.Rel))) return;
+            if (!own.Any(which)) turn(wanted);
+            else if (on && !wanted) files.RemoveAll(f => f.Kind == "gta" && which(f.Rel));
+            else if (!on && wanted) { if (stayOff is null) turn(true); else stayOff(); }
+        }
+        Part(Core.Gta.IsSound, sound, !meta.NoSound, x => meta.NoSound = !x, () => warnings.Add(T("The sounds of this pack are turned off, so the new ones are too.")));
+        Part(Core.Gta.IsSolo, solo, meta.SoloOn, x => meta.Solo = x, null);
+        return files;
+    }
+
+    /// <summary>Files of the pack that adding this content would replace, compared with what is installed right now.</summary>
+    public List<string> Replaced(ImportPlan plan, string pack, bool? sound = null, bool? solo = null)
+    {
+        lock (_gate)
+        {
+            var now = FilesOf(pack, false);
+            return Taken(plan, pack, LoadMeta(pack), sound, solo, []).Select(f => (f.Source, Key: f.Kind + "\\" + f.Rel))
+                .Where(f => now.TryGetValue(f.Key, out var d) && !Files.Same(d, f.Source)).Select(f => f.Key).ToList();
+        }
+    }
 
     /// <summary>With keep, files the pack already has stay as they are. Returns warnings.</summary>
-    public List<string> AddTo(ImportPlan plan, string pack, bool keep = false)
+    public List<string> AddTo(ImportPlan plan, string pack, bool keep = false, bool? sound = null, bool? solo = null)
     {
         lock (_gate)
         {
             EnsurePack(pack);
-            if (plan.Found.Count == 0) throw new PackException(T("No pack files found."));
+            var warnings = new List<string>();
+            var meta = LoadMeta(pack);
+            var before = (meta.NoSound, meta.SoloOn);
+            var files = Taken(plan, pack, meta, sound, solo, warnings);
+            if (files.Count == 0) throw new PackException(T("No pack files found."));
             var active = pack == Active;
             if (active) EnsureClosed();
             EnsureSpace(plan.Bytes);
             var index = LoadIndex();
-            var warnings = new List<string>();
             var state = LoadState();
-            var gta = active && plan.Count("gta") > 0;
+            var gta = active && (files.Any(f => f.Kind == "gta") || before != (meta.NoSound, meta.SoloOn));
+            // Seen before anything moves: some of these files are only in FiveM or GTA V so far.
+            var had = keep ? FilesOf(pack, false).Keys.ToHashSet(StringComparer.OrdinalIgnoreCase) : [];
             using var tx = new Transaction(Library);
             if (gta) RemoveGta(tx, state, pack, warnings);
-            foreach (var f in plan.Found)
+            foreach (var f in files.Where(f => !had.Contains(f.Kind + "\\" + f.Rel)))
             {
                 var dst = Path.Combine(ContentDir(pack, f.Kind), f.Rel);
-                if (File.Exists(dst))
+                if (!File.Exists(dst) || !Files.Same(dst, f.Source))
                 {
-                    if (keep || Files.Same(dst, f.Source)) continue;
-                    tx.Discard(dst);
+                    if (File.Exists(dst)) tx.Discard(dst);
+                    tx.Copy(f.Source, dst);
                 }
-                tx.Copy(f.Source, dst);
-                if (active && f.Kind == "citizen") InstallCitizenFile(tx, index, dst, f.Rel);
+                if (active && f.Kind == "citizen" && !(File.Exists(LiveCitizen(f.Rel)) && Files.Same(LiveCitizen(f.Rel), dst))) InstallCitizenFile(tx, index, dst, f.Rel);
             }
             if (gta)
             {
-                InstallGta(tx, state, pack, LoadMeta(pack), warnings);
+                InstallGta(tx, state, pack, meta, warnings);
                 SaveState(tx, state);
             }
+            meta.Changed = DateTime.Now;
+            SaveMeta(tx, pack, meta);
             tx.Commit();
             return warnings;
         }
@@ -568,7 +628,7 @@ public sealed partial class Engine
             if (state.Active == name)
             {
                 state.Active = newName;
-                tx.WriteText(StateFile, JsonSerializer.Serialize(state, Json));
+                SaveState(tx, state);
             }
             tx.Commit();
         }
@@ -614,7 +674,7 @@ public sealed partial class Engine
         }
     }
 
-    public long FreeBytes => new DriveInfo(Path.GetPathRoot(Library)!).AvailableFreeSpace;
+    public long FreeBytes => Files.Free(Library);
 
     /// <summary>FiveM.exe sits next to FiveM.app.</summary>
     public string? Launcher

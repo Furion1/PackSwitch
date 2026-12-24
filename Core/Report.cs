@@ -46,21 +46,26 @@ public sealed partial class Report(string file)
         t.AppendLine($"Windows {Environment.OSVersion.Version}, {RuntimeInformation.OSArchitecture}");
         t.AppendLine($"FiveM: {(engine.IsRunning ? "running" : "closed")}, game build {Setting(engine, "SavedBuildNumber")}, channel {Setting(engine, "UpdateChannel")}");
         t.AppendLine($"GTA V folder: {(engine.Gta is null ? "not found" : "found")}, free space: {engine.FreeBytes >> 30} GB");
-        var packs = engine.ListPacks();
-        t.AppendLine($"Packs: {packs.Count}, one active: {(packs.Any(p => p.IsActive) ? "yes" : "no")}, unnamed pack in FiveM: {(engine.HasUnsavedSetup() ? "yes" : "no")}");
-        if (packs.FirstOrDefault(p => p.IsActive) is { } a)
-            t.AppendLine($"Active pack: {a.Mods} mods, {a.Plugins} plugins, {a.Citizen} citizen, GTA {a.Gta} ({(a.GtaOn ? "on" : "off")}), single player {a.Solo} ({(a.SoloOn ? "on" : "off")}), sounds {a.Sounds} ({(a.SoundOn ? "on" : "off")})");
-        t.AppendLine($"ReShade: {engine.InstalledReShade}");
-        if (engine.CheckHealth() is { } h)
-        {
-            t.AppendLine($"Last game with this pack: {h.State}, loaded: {(h.Loaded.Count == 0 ? "-" : string.Join(", ", h.Loaded))}");
-            foreach (var i in h.Issues.Take(30)) t.AppendLine($"- {i.File}: {i.Why}");
-        }
+        // A report is most useful when something cannot be read.
+        try { AddPacks(t, engine); }
+        catch (Exception x) when (x is PackException or IOException or UnauthorizedAccessException) { t.AppendLine($"Packs: not readable, {x.Message}"); }
         var errors = "";
         try { errors = File.Exists(file) ? File.ReadAllText(file).Trim() : ""; }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
         t.AppendLine().AppendLine("Latest errors:").AppendLine(errors.Length == 0 ? "none" : errors.Length > 6000 ? "…" + errors[^6000..] : errors);
         return Clean(t.ToString());
+    }
+
+    static void AddPacks(StringBuilder t, Engine engine)
+    {
+        var packs = engine.ListPacks();
+        t.AppendLine($"Packs: {packs.Count}, one active: {(packs.Any(p => p.IsActive) ? "yes" : "no")}, unnamed pack in FiveM: {(engine.HasUnsavedSetup() ? "yes" : "no")}");
+        if (packs.FirstOrDefault(p => p.IsActive) is { } a)
+            t.AppendLine($"Active pack: {a.Mods} mods, {a.Plugins} plugins, {a.Citizen} citizen, GTA {a.Gta} ({(a.GtaOn ? "on" : "off")}), single player {a.Solo} ({(a.SoloOn ? "on" : "off")}), sounds {a.Sounds} ({(a.SoundOn ? "on" : "off")})");
+        t.AppendLine($"ReShade: {engine.InstalledReShade}");
+        if (engine.CheckHealth() is not { } h) return;
+        t.AppendLine($"Last game with this pack: {h.State}, loaded: {(h.Loaded.Count == 0 ? "-" : string.Join(", ", h.Loaded))}");
+        foreach (var i in h.Issues.Take(30)) t.AppendLine($"- {i.File}: {i.Why}");
     }
 
     static string Setting(Engine engine, string key)

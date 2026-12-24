@@ -222,7 +222,6 @@
  "FiveM does not allow this plugin.": "FiveM n'autorise pas ce plugin.",
  "The server only accepts signed mods, and this one is not.": "Le serveur n'accepte que les mods signés, et celui-ci ne l'est pas.",
  "Its signature is wrong: the file is damaged or was changed. Get it again from the pack's author.": "Sa signature est mauvaise : le fichier est abîmé ou a été modifié. Reprends-le chez l'auteur du pack.",
- "FiveM did not load it. Some servers do not allow it.": "FiveM ne l'a pas chargé. Certains serveurs l'interdisent.",
  "PackSwitch was uninstalled, but the pack “{0}” is still in FiveM.": "PackSwitch a été désinstallé, mais le pack « {0} » est encore dans FiveM.",
  "To put everything back: install PackSwitch again, turn the pack off, then uninstall it.": "Pour tout remettre comme avant : réinstalle PackSwitch, coupe le pack, puis désinstalle-le.",
  "Something went wrong": "Un problème est survenu",
@@ -302,5 +301,9 @@
  "FiveM always refuses this pack's version of ReShade or ENB, so its effects will not show. Ask the pack's author for another version.": "FiveM refuse toujours la version de ReShade ou d'ENB de ce pack, donc ses effets ne s'afficheront pas. Demande une autre version à l'auteur du pack.",
  "This pack's ENB settings also go to GTA V, because FiveM reads them there.": "Les réglages ENB de ce pack vont aussi dans GTA V, car FiveM les lit là.",
  "\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n": "\nCertains serveurs (« pure mode ») refusent ces sons, et FiveM ne peut pas les rejoindre. Coupe les sons du pack pour y jouer :\n",
- "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM ignorera ces mods. Ils sont faits pour GTA V sans FiveM (pas d'assembly.xml dedans) :\n"
+ "\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n": "\nFiveM ignorera ces mods. Ils sont faits pour GTA V sans FiveM (pas d'assembly.xml dedans) :\n",
+ "FiveM did not load it, and its log does not say why.": "FiveM ne l'a pas chargé, et son journal ne dit pas pourquoi.",
+ "Not enough space on {0} to open this pack.": "Pas assez de place sur {0} pour ouvrir ce pack.",
+ "The file that remembers the installed pack is damaged. Delete it, then name the current pack again:\n{0}": "Le fichier qui retient quel pack est installé est abîmé. Supprime-le, puis redonne un nom au pack actuel :\n{0}",
+ "The sounds of this pack are turned off, so the new ones are too.": "Les sons de ce pack sont coupés, donc les nouveaux aussi."
 }

@@ -36,7 +36,7 @@ public partial class App : Application
     {
         try
         {
-            if (Read(Roaming) is not { } config) return;
+            if ((Read(Roaming) ?? Usual()) is not { } config || !Directory.Exists(config.Library)) return;
             Use(config.Language ?? OfWindows);
             var engine = new Engine(config.FiveM, config.Library, Path.Combine(Roaming, "CitizenFX", "gta5_settings.xml"), gta: Gta.IsGame(config.Gta) ? config.Gta : Gta.Find(config.FiveM));
             // Written first: if Windows cuts the work short, the user still finds out how to put things back.
@@ -77,14 +77,14 @@ public partial class App : Application
                 config = changed;
                 if (test) return;
                 Directory.CreateDirectory(Path.GetDirectoryName(ConfigFile)!);
-                File.WriteAllText(ConfigFile, JsonSerializer.Serialize(config));
+                Files.ReplaceText(ConfigFile, JsonSerializer.Serialize(config));
             }
-            Save(config);
-
             var settings = test ? Arg("--settings") : Path.Combine(Roaming, "CitizenFX", "gta5_settings.xml");
             // A test copy never touches the real GTA V.
             var gta = test ? config.Gta : Gta.Find(config.FiveM) ?? (Gta.IsGame(config.Gta) ? config.Gta : null);
             var engine = new Engine(config.FiveM, config.Library, settings, gta: gta);
+            // Only once the engine accepts it: a wrong folder would come back at every start.
+            Save(config);
             var updates = test && Arg("--updates") is null ? null : new Updates(Arg("--updates"), e.Args, _updated);
             DispatcherUnhandledException += (_, x) =>
             {
@@ -122,25 +122,41 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Settings of the last run, also those made when the app was called Pack FiveM.</summary>
-    static Config? Read(string roaming) => new[] { "PackSwitch", "PackFiveM" }.Select(d => Path.Combine(roaming, d, "config.json")).Where(File.Exists)
-        .Select(f => JsonSerializer.Deserialize<Config>(File.ReadAllText(f))).FirstOrDefault(c => c is not null && Directory.Exists(c.FiveM));
-
-    static Config? Setup()
+    /// <summary>Settings of the last run, also those made when the app was called Pack FiveM. Null when they are missing, damaged or lead nowhere.</summary>
+    static Config? Read(string roaming)
     {
-        var app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiveM", "FiveM.app");
-        if (!File.Exists(Path.Combine(app, "content_index.xml")))
-        {
-            MessageBox.Show(T("FiveM is not in its usual place. Choose its FiveM.app folder, also shown as “FiveM Application Data”.\n\nPackSwitch works with FiveM for GTA V Legacy. FiveM for GTA V Enhanced does not accept graphics mods yet."), "PackSwitch");
-            var pick = new OpenFolderDialog { Title = T("Choose the FiveM.app folder") };
-            if (pick.ShowDialog() != true) return null;
-            app = pick.FolderName;
-        }
+        foreach (var file in new[] { "PackSwitch", "PackFiveM" }.Select(d => Path.Combine(roaming, d, "config.json")).Where(File.Exists))
+            try
+            {
+                if (JsonSerializer.Deserialize<Config>(File.ReadAllText(file)) is { FiveM: not null, Library: not null } c && Directory.Exists(Path.Combine(c.FiveM, "citizen"))) return c;
+            }
+            catch (JsonException) { }
+        return null;
+    }
+
+    /// <summary>What most people have: FiveM where its installer puts it.</summary>
+    static Config? Usual() => Engine.FindFiveM(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiveM")) is { } app ? For(app) : null;
+
+    static Config For(string app)
+    {
         // Next to FiveM's drive: packs are moved, not copied.
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var root = Path.GetPathRoot(app)!;
         if (string.Equals(Path.GetPathRoot(home), root, StringComparison.OrdinalIgnoreCase)) root = home;
         var former = Path.Combine(root, "Mes Packs FiveM");
         return new Config(app, Directory.Exists(former) ? former : Path.Combine(root, "FiveM Packs"));
+    }
+
+    static Config? Setup()
+    {
+        if (Usual() is { } usual) return usual;
+        MessageBox.Show(T("FiveM is not in its usual place. Choose its FiveM.app folder, also shown as “FiveM Application Data”.\n\nPackSwitch works with FiveM for GTA V Legacy. FiveM for GTA V Enhanced does not accept graphics mods yet."), "PackSwitch");
+        while (true)
+        {
+            var pick = new OpenFolderDialog { Title = T("Choose the FiveM.app folder") };
+            if (pick.ShowDialog() != true) return null;
+            if (Engine.FindFiveM(pick.FolderName) is { } app) return For(app);
+            MessageBox.Show(T("This is not a valid FiveM.app folder."), "PackSwitch");
+        }
     }
 }

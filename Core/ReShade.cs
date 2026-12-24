@@ -15,7 +15,7 @@ public static class ReShade
 {
     const string Section = "Addons", Key = "ReShade5";
     /// <summary>The only names FiveM loads as graphics mods.</summary>
-    static readonly string[] Names = ["d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d10_1.dll", "d3d11.dll", "dxgi.dll"];
+    internal static readonly string[] Names = ["d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d10_1.dll", "d3d11.dll", "dxgi.dll"];
 
     [DllImport("kernel32", CharSet = CharSet.Unicode, EntryPoint = "GetPrivateProfileStringW")]
     static extern int Read(string section, string key, string missing, StringBuilder value, int size, string file);

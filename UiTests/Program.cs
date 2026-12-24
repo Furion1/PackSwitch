@@ -118,6 +118,8 @@ static class P
         Check("first start: no settings", Loaded() is null);
         Saved("PackFiveM", ""); Check("settings of the former name are kept", Loaded() is { } c1 && c1.Contains("Library = L") && c1.Contains(fivem));
         Saved("PackSwitch", ",\"Language\":\"de\""); Check("newer settings win", Loaded()?.Contains("Language = de") == true);
+        File.WriteAllText(Path.Combine(roaming, "PackSwitch", "config.json"), "\0\0"); Check("damaged settings: the former ones are used", Loaded()?.Contains("Library = L") == true);
+        File.WriteAllText(Path.Combine(roaming, "PackFiveM", "config.json"), $"{{\"FiveM\":{System.Text.Json.JsonSerializer.Serialize(Path.GetDirectoryName(fivem))},\"Library\":\"L\"}}"); Check("wrong FiveM folder saved by an older version: asked again", Loaded() is null);
         var part = a.Length > 5 ? a[5] : "";
         if (part is "" or "main") await Main(engine, lib, picture, pack, output, full);
         if (part is "" or "extra") await Extra(engine, output);
@@ -235,6 +237,16 @@ static class P
         Drag(w, DragDrop.DropEvent, Refused(output)); await Next("Importer ce pack ?"); Shot(w, Path.Combine(output, "refused.png")); summary = Named<TextBlock>(w, "AskText").Text;
         Check("import: unreadable mod, pure mode sound, forbidden plugin and ENB settings announced", summary.Contains("assembly.xml dedans) :\ndlc.rpf") && !summary.Contains("bon.rpf") && summary.Contains("pour y jouer :\nONESHOT_AMBIENCE.rpf") && summary.Contains("OpenIV.asi l'empêche") && summary.Contains("relationships.dat") && summary.Contains("Les réglages ENB de ce pack vont aussi dans GTA V"));
         Press(w, "Annuler"); await Task.Delay(400);
+        // Added to a stored pack: the new sound is not wanted, the pack's own answer does not change.
+        Drag(w, DragDrop.DropEvent, Refused(output)); await Next("Importer ce pack ?");
+        Named<StackPanel>(w, "AskChoices").Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().First().IsChecked = false; Press(w, "Ajouter à un pack existant");
+        await Next("Ajouter à quel pack ?"); Press(w, "Roleplay sombre"); await Task.Delay(700); await Until(() => File.Exists(Path.Combine(engine.Library, "Roleplay sombre", "mods", "bon.rpf")) || Asks(w)); if (Asks(w)) Press(w, "Remplacer"); await Until(() => File.Exists(Path.Combine(engine.Library, "Roleplay sombre", "mods", "bon.rpf"))); await Task.Delay(700);
+        Check("add to a pack: its sounds stay on, the unwanted one is left out", engine.ListPacks().Single(p => p.Name == "Roleplay sombre") is { SoundOn: true, Sounds: 1 }); if (Asks(w)) Press(w, "OK"); await Task.Delay(300);
+        // Something FiveM is still writing: said once, and the window keeps answering.
+        var index = Path.Combine(engine.FiveM, "content_index.xml"); var whole = File.ReadAllBytes(index); File.WriteAllText(index, "<R><Ca");
+        async Task Nothing() => await (Task)typeof(MainWindow).GetMethod("Do", Any)!.Invoke(w, [(Func<Task>)(() => Task.CompletedTask)])!;
+        await Nothing(); var stuck = (bool)typeof(MainWindow).GetField("_busy", Any)!.GetValue(w)!; File.WriteAllBytes(index, whole); await Nothing();
+        Check("unreadable file: the window keeps answering", !stuck && !(bool)typeof(MainWindow).GetField("_busy", Any)!.GetValue(w)!);
         // A server that takes no mods: not the pack's fault.
         File.Delete(Path.Combine(engine.FiveM, "mods", "bad.rpf"));
         File.WriteAllText(Path.Combine(engine.FiveM, "logs", $"CitizenFX_log_{DateTime.UtcNow.AddMinutes(5):yyyy-MM-ddTHHmmss}.log"), "x MainThrd/ hello from \"C:\\F\\FiveM.exe\" -b3095  -pure_2 -switchcl:1 \"fivem://connect/x\"\r\nx MainThrd/ Creating backbuffer.\r\n");

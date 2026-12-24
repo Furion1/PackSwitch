@@ -161,7 +161,7 @@ public sealed class Flight : FrameworkElement
     /// <summary>Cuts a picture in squares, cropped the way the cards crop it, following their rounded corners.</summary>
     public static List<Bit> FromPicture(BitmapSource source, Rect area, double radius)
     {
-        const int cols = 26, rows = 17;
+        const int cols = 26, rows = 22;
         var k = Math.Max(area.Width / source.PixelWidth, area.Height / source.PixelHeight);
         double cw = area.Width / k / source.PixelWidth, ch = area.Height / k / source.PixelHeight;
         var small = new FormatConvertedBitmap(new TransformedBitmap(source, new ScaleTransform(cols / cw / source.PixelWidth, rows / ch / source.PixelHeight)), PixelFormats.Bgra32, null, 0);
@@ -176,7 +176,7 @@ public sealed class Flight : FrameworkElement
                 double w1 = area.Width / cols, h1 = area.Height / rows;
                 var (middle, share) = Inside(new Rect(area.X + x * w1, area.Y + y * h1, w1, h1), area, radius);
                 // Every square stays in the list, even invisible, so both cards match pixel for pixel.
-                bits.Add(new Bit(middle, w1 * 0.86 * Math.Sqrt(share), Color.FromRgb(data[i + 2], data[i + 1], data[i]), share > 0.12 ? 1 : 0));
+                bits.Add(new Bit(middle, Math.Min(w1, h1) * 0.86 * Math.Sqrt(share), Color.FromRgb(data[i + 2], data[i + 1], data[i]), share > 0.12 ? 1 : 0));
             }
         return bits;
     }

@@ -71,6 +71,15 @@ public static class ReShade
         return (v.ProductName == "ReShade", Judge(described ? v.ProductName ?? "" : null, new Version(v.ProductMajorPart, v.ProductMinorPart, v.ProductBuildPart, v.ProductPrivatePart), v.LegalCopyright, accepted));
     }
 
+    /// <summary>Tells whether a plugins folder brings ReShade, even when FiveM would refuse it.</summary>
+    internal static bool IsIn(string plugins)
+    {
+        if (!Directory.Exists(plugins)) return false;
+        if (File.Exists(Path.Combine(plugins, "ReShade.ini"))) return true;
+        try { return Names.Select(n => Path.Combine(plugins, n)).Any(f => File.Exists(f) && FileVersionInfo.GetVersionInfo(f).ProductName == "ReShade"); }
+        catch (IOException) { return false; }
+    }
+
     /// <summary>Adds the line and leaves the rest of the file as it is. It is written on a copy that then takes the file's place.</summary>
     public static void Accept(string ini)
     {

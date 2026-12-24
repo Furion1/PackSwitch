@@ -10,7 +10,7 @@ namespace PackSwitch;
 
 public partial class App : Application
 {
-    sealed record Config(string FiveM, string Library, string? Gta = null, string? Language = null);
+    sealed record Config(string FiveM, string Library, string? Gta = null, string? Language = null, string[]? Closed = null);
 
     /// <summary>PACKSWITCH_ROAMING moves the settings elsewhere, to test installing and uninstalling without the real ones.</summary>
     static readonly string Roaming = Environment.GetEnvironmentVariable("PACKSWITCH_ROAMING") ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -96,7 +96,8 @@ public partial class App : Application
 
             void Open(MainWindow? before)
             {
-                var window = new MainWindow(engine, before is null ? Arg("--import") : null, updates, before is not null, before?.GuideStep ?? (saved is null || e.Args.Contains("--guide") ? 0 : -1));
+                var window = new MainWindow(engine, before is null ? Arg("--import") : null, updates, before is not null, before?.GuideStep ?? (saved is null || e.Args.Contains("--guide") ? 0 : -1)) { ClosedNotices = before?.ClosedNotices ?? [.. config.Closed ?? []] };
+                window.NoticeClosed += key => Save(config with { Closed = [.. (config.Closed ?? []).Append(key).Distinct()] });
                 window.GtaChosen += dir => Save(config with { Gta = dir });
                 // Every text is read when the window is built, so a new language means a new window at the same place.
                 window.LanguageChosen += code => { Use(code); Save(config with { Language = code }); Open(window); };

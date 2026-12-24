@@ -175,6 +175,8 @@ public partial class MainWindow
         return Task.CompletedTask;
     });
 
+    async void OnFavorite(object s, RoutedEventArgs e) { var n = ((PackRow)((FrameworkElement)s).DataContext).Name; await Do(() => Work(T("Saving"), _ => _engine.SetFavorite(n, false))); }
+
     // ---- pack menu
 
     void OnMore(object s, RoutedEventArgs e)
@@ -203,6 +205,7 @@ public partial class MainWindow
         var n = row.Name;
         var menu = new ContextMenu();
         if (row.IsActive) menu.Items.Add(Item("\uE9D9", T("Does this pack work?"), ShowHealth));
+        menu.Items.Add(Item(row.Favorite ? "\uE735" : "\uE734", row.Favorite ? T("Remove from favorites") : T("Add to favorites"), () => Work(T("Saving"), _ => _engine.SetFavorite(n, !row.Favorite))));
         menu.Items.Add(Item("\uEB9F", T("Change picture"), () => PickCover(n)));
         if (row.Image is not null) menu.Items.Add(Item("\uE7A7", T("Remove picture"), () => Work(T("Picture"), _ => _engine.SetCover(n, null))));
         menu.Items.Add(Item("\uE8C8", T("Duplicate"), async () =>
@@ -279,11 +282,14 @@ public partial class MainWindow
 
     // ---- covers
 
-    async Task PickCover(string pack)
+    /// <summary>Which picture to use. The tests answer in place of the Windows dialog.</summary>
+    public Func<string?> AskPicture { get; set; } = () =>
     {
         var d = new OpenFileDialog { Title = T("Choose a picture"), Filter = "Images|*.jpg;*.jpeg;*.png;*.bmp;*.webp" };
-        if (d.ShowDialog(this) == true) await SetCover(pack, d.FileName);
-    }
+        return d.ShowDialog() == true ? d.FileName : null;
+    };
+
+    async Task PickCover(string pack) { if (AskPicture() is { } f) await SetCover(pack, f); }
 
     Task SetCover(string pack, string file) => Work(T($"Picture for {pack}"), _ =>
         _engine.SetCover(pack, Cover.ToJpeg(file) ?? throw new PackException(T("This picture cannot be read."))));

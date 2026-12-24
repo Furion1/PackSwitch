@@ -6,6 +6,7 @@ The easy way to swap FiveM graphics packs. Each pack is stored under its own nam
 - Asks when a pack is not clear: which version to install, and where the files it is not sure about go. Archives inside the pack are opened too.
 - Your own GTA V files are kept aside and come back when you turn a pack off.
 - Play with or without the pack's sounds.
+- Each pack gets a color and a pattern of its own, or your picture. Favorites come first.
 - Checks after each game whether FiveM refused something in your pack, and says why.
 - Shows a short animated guide at the first start (again from the **?** button).
 - **?** > *Report a problem* prepares a text without personal details. You read it and send it yourself: the app sends nothing.

@@ -25,44 +25,50 @@ public partial class MainWindow
 
             var inFiveM = new[] { (p.Count("mods"), "mod"), (p.Count("plugins"), "plugin"), (p.Count("citizen"), "citizen") }.Where(x => x.Item1 > 0)
                 .Select(x => x.Item2 == "citizen" ? Many(x.Item1, "citizen file") : Many(x.Item1, x.Item2)).ToList();
-            var lines = new List<string>();
-            if (inFiveM.Count > 0) lines.Add(T("In FiveM: ") + string.Join(", ", inFiveM) + ".");
+            List<UIElement> points = [];
+            void Add(string icon, string brush, string text, string files = "") => points.Add(Note(icon, brush, text, files));
+            if (inFiveM.Count > 0) Add("\uE73E", "Ice", T("In FiveM: ") + string.Join(", ", inFiveM) + (p.Cover is null ? "" : "\n" + T("Cover picture: ") + Path.GetFileName(p.Cover)));
             var game = p.Count("gta") - p.Sounds - p.Solo;
             ToggleButton? sound = null, solo = null;
             // Not a choice: an ENB reads its settings there, even in FiveM.
-            if (game > 0) lines.Add(T($"In GTA V: {Many(game, "file")}. What is already there is kept and comes back when you turn the pack off."));
-            if (p.EnbCopied > 0) lines.Add(T("This pack's ENB settings also go to GTA V, because FiveM reads them there."));
-            if (p.Sounds > 0) sound = Option("OptionSound", Many(p.Sounds, "game sound") + $" ({Files.FormatSize(p.BytesOf(f => f.Kind == "gta" && Gta.IsSound(f.Rel)))})", T("They replace GTA V's own. Your current sounds are kept and come back afterwards."));
-            if (p.Solo > 0) solo = Option("OptionSolo", T("Single-player mods") + $" ({Files.FormatSize(p.BytesOf(f => f.Kind == "gta" && Gta.IsSolo(f.Rel)))})", T("FiveM does not read them. Tick only if you also play GTA V without FiveM."), false);
-            if (p.Count("gta") > 0) lines.Add(T("\nTurn the pack off before GTA Online: playing with modified files can get you banned."));
-            var open = p.OpenSounds.ToList();
-            if (open.Count > 0) lines.Add(T("\nFiveM may refuse to start with these sounds, because they were not prepared with ArchiveFix (“Detected modified game files” error):\n") + Short(open));
-            var pure = p.PureSounds.ToList();
-            if (pure.Count > 0) lines.Add(T("\nSome servers (“pure mode”) refuse these sounds, and FiveM cannot join them. Turn off this pack's sounds to play there:\n") + Short(pure));
-            var unread = await Task.Run(() => p.Unreadable.ToList());
-            if (unread.Count > 0) lines.Add(T("\nFiveM will skip these mods. They were made for GTA V without FiveM (no assembly.xml inside):\n") + Short(unread));
+            if (game > 0) Add("\uE73E", "Ice", T($"In GTA V: {Many(game, "file")}\nWhat is already there is kept and comes back when you turn the pack off."), p.EnbCopied > 0 ? T("This pack's ENB settings also go to GTA V, because FiveM reads them there.") : "");
+            else if (p.EnbCopied > 0) Add("\uE73E", "Ice", T("This pack's ENB settings also go to GTA V, because FiveM reads them there."));
+            if (p.Sounds > 0) points.Add(sound = Option("OptionSound", Many(p.Sounds, "game sound") + $" ({Files.FormatSize(p.BytesOf(f => f.Kind == "gta" && Gta.IsSound(f.Rel)))})", T("They replace GTA V's own. Your current sounds are kept and come back afterwards.")));
+            if (p.Solo > 0) points.Add(solo = Option("OptionSolo", T("Single-player mods") + $" ({Files.FormatSize(p.BytesOf(f => f.Kind == "gta" && Gta.IsSolo(f.Rel)))})", T("FiveM does not read them. Tick only if you also play GTA V without FiveM."), false));
             var exe = p.Executables.ToList();
-            if (exe.Count > 0) lines.Add(T($"\nThis pack runs code on your PC ({Many(exe.Count, "file")}). Continue only if you trust the source:\n") + Short(exe));
-            if (p.Conflicts.Count > 0) lines.Add(T("\nThis pack contains several versions of the same files. The first one is used, not these. To choose another one, import only its folder:\n") + Short(p.Conflicts));
+            if (exe.Count > 0) Add("\uEA18", "Warn", T($"This pack runs code on your PC ({Many(exe.Count, "file")})\nContinue only if you trust the source:"), Short(exe));
+            var open = p.OpenSounds.ToList();
+            if (open.Count > 0) Add("\uE7BA", "Warn", T("FiveM may refuse to start with these sounds, because they were not prepared with ArchiveFix (“Detected modified game files” error):"), Short(open));
+            var pure = p.PureSounds.ToList();
+            if (pure.Count > 0) Add("\uE7BA", "Warn", T("Some servers (“pure mode”) refuse these sounds, and FiveM cannot join them\nTurn off this pack's sounds to play there:"), Short(pure));
+            var unread = await Task.Run(() => p.Unreadable.ToList());
+            if (unread.Count > 0) Add("\uE7BA", "Warn", T("FiveM will skip these mods\nThey were made for GTA V without FiveM (no assembly.xml inside):"), Short(unread));
+            if (p.Conflicts.Count > 0) Add("\uE946", "Dim", T("This pack contains several versions of the same files\nThe first one is used, not these. To choose another one, import only its folder:"), Short(p.Conflicts));
+            if (p.Count("gta") > 0) Add("\uE946", "Dim", T("Turn the pack off before GTA Online: playing with modified files can get you banned."));
             var ignored = p.Ignored.Where(f => p.Cover is null || !p.Cover.EndsWith("\\" + f, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (p.Cover is not null) lines.Add(T("\nCover picture: ") + Path.GetFileName(p.Cover));
-            if (ignored.Count > 0) lines.Add(T($"\nLeft out ({Many(ignored.Count, "file")}):\n") + LeftOut(p, ignored));
+            if (ignored.Count > 0) points.Add(new Expander { Style = (Style)FindResource("Fold"), Header = T($"Left out ({Many(ignored.Count, "file")})"), Content = new TextBlock { Text = LeftOut(p, ignored), FontSize = 14, Foreground = (Brush)FindResource("Dim"), TextWrapping = TextWrapping.Wrap } });
 
             var canAdd = _rows.Count > 0;
-            var (choice, _) = await Ask(T("Import this pack?"), string.Join("\n", lines), null,
+            var (choice, _) = await Ask(T("Import this pack?"), T("Nothing is installed until you agree"), null,
                 canAdd ? [Cancel, T("Add to an existing pack"), T("New pack")] : [Cancel, T("New pack")],
-                options: new[] { sound, solo }.OfType<ToggleButton>().ToArray());
+                options: [.. points]);
             var withSolo = solo?.IsChecked == true;
             var withSound = sound?.IsChecked != false;
             if (choice == Cancel) return;
             if (choice == T("New pack"))
             {
-                var name = await AskName(T("Name the new pack"), T("It will be stored with your packs, but not activated."), p.SuggestedName);
+                var cover = p.Cover;
+                var name = await AskName(T("Name the new pack"), T("It will be stored with your packs, but not activated."), p.SuggestedName, cover is not null ? null : () =>
+                {
+                    if (AskPicture() is not { } f) return null;
+                    cover = f;
+                    return T("Cover picture: ") + Path.GetFileName(f);
+                });
                 if (name is null) return;
                 await Work(T($"Importing {name}"), pr =>
                 {
                     _engine.Import(p, name, pr, withSound, solo: withSolo);
-                    if (p.Cover is not null && Cover.ToJpeg(p.Cover) is { } jpeg) _engine.SetCover(name, jpeg);
+                    if (cover is not null && Cover.ToJpeg(cover) is { } jpeg) _engine.SetCover(name, jpeg);
                 }, true);
                 ShowToast(T($"{name} is stored."), T("Activate it"), () => Activate(name));
                 return;

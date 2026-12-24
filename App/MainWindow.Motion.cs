@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -151,22 +150,6 @@ public partial class MainWindow
         foreach (var g in new[] { Ghost1, Ghost2, Ghost3 }) Glide(g, (0, 14, 0.96, 0), (0, 0, 1, 0), 460, 240 + 60 * i++, Spring);
     }
 
-    static void CountUp(TextBlock t, int to)
-    {
-        if (t.Tag is int shown && shown == to) return;
-        t.Tag = to;
-        if (!Motion || to == 0) { t.Text = to.ToString(); return; }
-        var watch = Stopwatch.StartNew();
-        t.Text = "0";
-        void Tick(object? s, EventArgs e)
-        {
-            var k = Math.Min(1, watch.ElapsedMilliseconds / 700.0);
-            t.Text = Math.Round(to * (1 - Math.Pow(1 - k, 3))).ToString();
-            if (k >= 1) CompositionTarget.Rendering -= Tick;
-        }
-        CompositionTarget.Rendering += Tick;
-    }
-
     /// <summary>Rolls the switch. Nothing happens when it already shows this state.</summary>
     void ShowPower(bool on)
     {
@@ -180,8 +163,6 @@ public partial class MainWindow
 
     Rect Area(FrameworkElement el) => el.TransformToVisual(Pixels).TransformBounds(new Rect(el.RenderSize));
 
-    static readonly Color White = Color.FromRgb(0xF5, 0xF6, 0xF7), IceColor = Color.FromRgb(0xCD, 0xEF, 0xF1);
-
     /// <summary>Pixels of a stored pack's card. When the card is not on screen, they come from the switch.</summary>
     List<Flight.Bit> CardPixels(PackRow row)
     {
@@ -190,10 +171,10 @@ public partial class MainWindow
         if (Packs.ItemContainerGenerator.ContainerFromItem(row) is ContentPresenter { IsVisible: true } cell && view.IntersectsWith(Area(cell)))
         {
             if (row.Image is BitmapSource picture) return Flight.FromPicture(picture, Area(Layer(VisualTreeHelper.GetChild(cell, 0), "color")), 26);
-            if (Find<Sphere>(cell).FirstOrDefault() is { } ball) return Flight.FromSphere(row.Name, Area(ball), White);
+            if (Find<Sphere>(cell).FirstOrDefault() is { } ball) return Flight.FromSphere(row.Name, Area(ball), row.TintColor);
         }
         var r = Area(Roll);
-        return Flight.FromSphere(row.Name, new Rect(r.X + 9, r.Y + 9, r.Height - 18, r.Height - 18), White);
+        return Flight.FromSphere(row.Name, new Rect(r.X + 9, r.Y + 9, r.Height - 18, r.Height - 18), row.TintColor);
     }
 
     List<Flight.Bit> FrontPixels(PackRow row)
@@ -202,7 +183,7 @@ public partial class MainWindow
         // Measured without the deck's own movement, which ends at rest.
         var card = Area(Deck);
         if (row.Image is BitmapSource picture) return Flight.FromPicture(picture, new Rect(card.X, card.Y, Front.ActualWidth, Front.ActualHeight), 30);
-        return Flight.FromSphere(row.Name, new Rect(card.X + 26, card.Y + 24, 66, 66), IceColor);
+        return Flight.FromSphere(row.Name, new Rect(card.X + 26, card.Y + 24, 66, 66), row.TintColor);
     }
 
     static Point Middle(List<Flight.Bit> bits) => new(bits.Average(b => b.At.X), bits.Average(b => b.At.Y));
@@ -262,7 +243,6 @@ public partial class MainWindow
         var card = Area(Deck);
         Pixels.Wave(hit);
         ShowPower(true);
-        ShowCounts(row);
         var bump = Pose(0, 0, 1, 0);
         Front.RenderTransform = bump;
         foreach (var p in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty })
@@ -287,6 +267,4 @@ public partial class MainWindow
         }
         await Task.WhenAll(fill, Task.Delay(620));
     }
-
-    void ShowCounts(PackRow row) { CountUp(StatMods, row.Mods); CountUp(StatCitizen, row.Citizen); }
 }

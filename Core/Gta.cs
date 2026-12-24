@@ -18,6 +18,8 @@ public static partial class Gta
     const string Sfx = @"x64\audio\sfx";
 
     /// <summary>Folders owned by ENB or ReShade. They are swapped as a whole, never merged.</summary>
+    internal static bool HasEnb(string folder) => File.Exists(Path.Combine(folder, "enbseries.ini")) || File.Exists(Path.Combine(folder, "enblocal.ini")) || Directory.Exists(Path.Combine(folder, "enbseries"));
+
     public static readonly string[] Folders = ["enbseries", "shaderinput", "enbcache", "reshade-shaders"];
 
     /// <summary>Everything an ENB or ReShade leaves in the GTA V folder. Two of them must never be mixed.</summary>

@@ -31,12 +31,18 @@ public partial class MainWindow : Window
 
     public static readonly DependencyProperty ColumnsProperty = DependencyProperty.Register(nameof(Columns), typeof(int), typeof(MainWindow), new PropertyMetadata(3));
     public int Columns { get => (int)GetValue(ColumnsProperty); set => SetValue(ColumnsProperty, value); }
+    /// <summary>The installed pack's card grows with the window, so its picture shows better.</summary>
+    public static readonly DependencyProperty CardHeightProperty = DependencyProperty.Register(nameof(CardHeight), typeof(double), typeof(MainWindow), new PropertyMetadata(276.0));
+    public double CardHeight { get => (double)GetValue(CardHeightProperty); set => SetValue(CardHeightProperty, value); }
     public static readonly DependencyProperty CanSwitchProperty = DependencyProperty.Register(nameof(CanSwitch), typeof(bool), typeof(MainWindow), new PropertyMetadata(true));
     public bool CanSwitch { get => (bool)GetValue(CanSwitchProperty); set => SetValue(CanSwitchProperty, value); }
 
     /// <summary>The user showed where GTA V is.</summary>
     public event Action<string>? GtaChosen;
     public event Action<string>? LanguageChosen;
+    /// <summary>Messages the user has closed. Those about old packs stay closed at the next start.</summary>
+    public HashSet<string> ClosedNotices { get; init; } = [];
+    public event Action<string>? NoticeClosed;
 
     PackRow? ActiveRow => _rows.FirstOrDefault(r => r.IsActive);
 
@@ -53,6 +59,10 @@ public partial class MainWindow : Window
         var fill = Current switch { "zh" => ", Microsoft YaHei UI", "ja" => ", Yu Gothic UI, Meiryo UI", _ => ", Segoe UI" };
         Application.Current.Resources["BodyFont"] = new FontFamily(new Uri("pack://application:,,,/"), "/PackSwitch;component/Fonts/#Urbanist" + fill);
         InitializeComponent();
+        var screen = SystemParameters.WorkArea.Size;
+        (MinWidth, MinHeight) = (Math.Min(MinWidth, screen.Width), Math.Min(MinHeight, screen.Height));
+        // A small laptop with enlarged text has less room than the usual size.
+        (Width, Height) = (Math.Min(Width, screen.Width), Math.Min(Height, screen.Height));
         _timer.Tick += async (_, _) => { if (!_busy) await RefreshStatus(); };
         _toastTimer.Tick += (_, _) => { if (!Toast.IsMouseOver && !Toast.IsKeyboardFocusWithin) HideToast(); };
         _dragTimer.Tick += (_, _) => { _dragTimer.Stop(); DropHint.Visibility = Visibility.Collapsed; };
@@ -102,8 +112,8 @@ public partial class MainWindow : Window
     void OnSizeChanged(object s, SizeChangedEventArgs e)
     {
         Columns = Math.Max(1, (int)((ActualWidth - 480) / 226));
+        CardHeight = Math.Clamp(ActualHeight - 264, 276, 350);
         SearchBox.Width = ActualWidth < 1140 ? 150 : 190;
-        Storage.Visibility = ActualHeight < 740 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     // ---- display
@@ -120,17 +130,17 @@ public partial class MainWindow : Window
         ShowStorage(free);
         await RefreshStatus();
 
-        if (unsaved) ShowNotice(T("FiveM already contains a pack that is not stored here yet."), T("Name it"), SaveCurrent);
-        else if (overwritten > 0)
-            ShowNotice(T($"A FiveM update replaced {Many(overwritten, "file")} of your pack."), T("Reapply"),
+        Notice.Visibility = Visibility.Collapsed;
+        if (unsaved) ShowNotice("unsaved", T("FiveM already contains a pack that is not stored here yet."), T("Name it"), SaveCurrent);
+        if (overwritten > 0)
+            ShowNotice("overwritten", T($"A FiveM update replaced {Many(overwritten, "file")} of your pack."), T("Reapply"),
                 () => Work(T("Reapplying the pack"), _ => _engine.Reapply()));
-        else if (reshade == ReShadeState.Blocked) ShowNotice(T("FiveM is blocking this pack's ReShade."), T("Unblock"), UnblockReShade);
-        else if (health is { State: HealthState.Bad, Seen: false, Played: not null }) ShowNotice(HealthTitle(health), T("See why"), ShowHealth);
-        else if (disabled.Count > 0)
-            ShowNotice(T($"Old disabled pack found in FiveM: {disabled[0].Label} ({Files.FormatSize(disabled[0].Bytes)})."), T("Store it here"), () => Adopt(disabled[0]));
-        else if (_updates?.Ready is { } version)
-            ShowNotice(T($"PackSwitch {version} is ready to install."), T("Restart"), () => { _updates.Restart(); return Task.CompletedTask; }, true);
-        else Notice.Visibility = Visibility.Collapsed;
+        if (reshade == ReShadeState.Blocked) ShowNotice("reshade", T("FiveM is blocking this pack's ReShade."), T("Unblock"), UnblockReShade);
+        if (health is { State: HealthState.Bad, Seen: false, Played: { } played }) ShowNotice($"health {played:s}", HealthTitle(health), T("See why"), ShowHealth);
+        foreach (var d in disabled)
+            ShowNotice(OldPack + d.Label, T($"Old disabled pack found in FiveM: {d.Label} ({Files.FormatSize(d.Bytes)})."), T("Store it here"), () => Adopt(d));
+        if (_updates?.Ready is { } version)
+            ShowNotice("update", T($"PackSwitch {version} is ready to install."), T("Restart"), () => { _updates.Restart(); return Task.CompletedTask; }, true);
     }
 
     /// <summary>Downloads a new version in the background. It is only installed when the user asks, or at the next start.</summary>
@@ -177,30 +187,31 @@ public partial class MainWindow : Window
         _shown = title;
 
         var light = row is { HasImage: false };
-        Front.Resources["CardBg"] = FindResource(light ? "Ice" : "Raised");
-        Front.Resources["CardOn"] = FindResource(light ? "Ice" : "Ink");
+        Front.Resources["CardBg"] = light ? row!.Tint : FindResource("Raised");
+        Front.Resources["CardOn"] = light ? row!.Tint : FindResource("Ink");
         Front.Resources["CardInk"] = FindResource(light ? "Ink" : "Text");
         Front.Resources["CardDim"] = light ? new SolidColorBrush(Color.FromRgb(0x3C, 0x50, 0x53)) : row is null ? FindResource("Dim") : new SolidColorBrush(Color.FromRgb(0xD5, 0xD7, 0xDC));
         FrontImage.ImageSource = row?.Image;
         FrontScrim.Visibility = row is { HasImage: true } ? Visibility.Visible : Visibility.Collapsed;
         FrontSphere.Visibility = row is { HasImage: true } ? Visibility.Collapsed : Visibility.Visible;
-        FrontSphere.Seed = title;
+        FrontSphere.Seed = row?.Name ?? "FiveM";
         FrontSphere.Invert = light;
         HeroName.Text = title;
         HeroName.ToolTip = title;
-        HeroName.FontSize = title.Length > 34 ? 19 : title.Length > 18 ? 24 : 30;
-        HeroName.MaxHeight = title.Length > 34 ? 48 : 62;
+        HeroName.FontSize = title.Length > 34 ? 19 : title.Length > 18 ? 23 : 30;
+        HeroName.MaxHeight = title.Length > 34 ? 48 : 58;
         HeroHint.Text = _unsaved ? T("Name it to be able to switch packs.") : _rows.Count == 0 ? T("Drop a pack into this window to start.") : T("No pack installed.");
         HeroHint.Visibility = row is null ? Visibility.Visible : Visibility.Collapsed;
-        Stats.Visibility = HeroMore.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
+        HeroParts.Visibility = HeroMore.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
         if (row is not null)
         {
-            StatPlugins.Text = row.PluginsSize;
+            HeroParts.ToolTip = row.Details;
+            PartNames.Children.Clear();
+            foreach (var part in row.Parts) PartNames.Children.Add(PartName(part));
             HeroGta.IsChecked = row.GtaOn;
             HeroGta.ToolTip = row.GtaTip;
             HeroSound.IsChecked = row.SoundOn;
             HeroSound.ToolTip = row.SoundTip;
-            if (!_moving) ShowCounts(row);
         }
         ShowHealthIcon();
         HeroGta.Visibility = row is { GtaOff: true } ? Visibility.Visible : Visibility.Collapsed;
@@ -212,13 +223,21 @@ public partial class MainWindow : Window
         if (old is not null) Shuffle(old);
     }
 
+    /// <summary>A small label on the installed pack's card.</summary>
+    static Grid PartName(string text)
+    {
+        var fill = new Border { CornerRadius = new CornerRadius(15), Opacity = 0.13 };
+        fill.SetResourceReference(Border.BackgroundProperty, "CardInk");
+        var word = new TextBlock { Text = text, FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(11, 0, 11, 0), VerticalAlignment = VerticalAlignment.Center };
+        word.SetResourceReference(TextBlock.ForegroundProperty, "CardInk");
+        return new Grid { Margin = new Thickness(0, 0, 6, 0), Children = { fill, word } };
+    }
+
     void ShowStorage(long free)
     {
         var used = _rows.Sum(r => r.Bytes);
-        StorageUsed.Text = used == 0 ? $"0 {T("GB")}" : Files.FormatSize(used);
-        StorageText.Text = T($"used by your packs\n{Files.FormatSize(free)} free");
-        var share = used / (double)Math.Max(1, used + free);
-        StorageGauge.BeginAnimation(Gauge.ValueProperty, new DoubleAnimation(share, TimeSpan.FromMilliseconds(Motion ? 900 : 0)) { EasingFunction = Spring });
+        StorageText.Text = T($"{(used == 0 ? $"0 {T("GB")}" : Files.FormatSize(used))} used by your packs · {Files.FormatSize(free)} free");
+        StorageBar.Width = 352 * (used / (double)Math.Max(1, used + free));
     }
 
     async Task RefreshStatus()
@@ -226,13 +245,14 @@ public partial class MainWindow : Window
         var running = await Task.Run(() => _engine.IsRunning);
         var active = ActiveRow;
         if (!_moving) ShowPower(active is not null || _unsaved);
-        Roll.Seed = active?.Name ?? LastUsed?.Name ?? "FiveM";
+        Roll.Seed = (active ?? LastUsed)?.Name ?? "FiveM";
+        Roll.Lit = (active ?? LastUsed)?.Tint ?? (Brush)FindResource("Ice");
         PowerTitle.Text = active is not null || _unsaved ? T("Pack on") : T("Pack off");
         PowerText.Text = running ? T("Close FiveM to switch.")
             : active is not null ? T("Turn it off to play without it.")
             : _unsaved ? T("Name it first.")
             : LastUsed is { } last ? T($"Turn on {last.Name}") : T("Import your first pack.");
-        PowerText.Foreground = (Brush)FindResource(running ? "Warn" : "Dim");
+        PowerText.SetResourceReference(TextBlock.ForegroundProperty, running ? "CardInk" : "CardDim");
         AutomationProperties.SetName(Power, active is not null ? T($"Turn off pack {active.Name}") : LastUsed is { } l ? T($"Turn on pack {l.Name}") : T("No pack"));
         CanSwitch = !running;
         Power.IsEnabled = !running && !_unsaved && (active is not null || LastUsed is not null);
@@ -254,14 +274,28 @@ public partial class MainWindow : Window
         await Do(() => Activate(target));
     }
 
-    void ShowNotice(string text, string button, Func<Task> action, bool good = false)
+    const string OldPack = "disabled ";
+    string _noticeKey = "";
+
+    /// <summary>One message at a time: the first that the user has not closed.</summary>
+    void ShowNotice(string key, string text, string button, Func<Task> action, bool good = false)
     {
+        if (Notice.Visibility == Visibility.Visible || ClosedNotices.Contains(key)) return;
+        _noticeKey = key;
         NoticeIcon.Text = good ? "\uE896" : "\uE7BA";
         NoticeIcon.Foreground = (Brush)FindResource(good ? "Ice" : "Warn");
         NoticeText.Text = text;
         NoticeButton.Content = button;
         _notice = action;
         Notice.Visibility = Visibility.Visible;
+    }
+
+    async void OnNoticeClose(object s, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        ClosedNotices.Add(_noticeKey);
+        if (_noticeKey.StartsWith(OldPack)) NoticeClosed?.Invoke(_noticeKey);
+        await Do(() => Task.CompletedTask);
     }
 
     async void OnNotice(object s, RoutedEventArgs e) { if (_notice is { } n) await Do(n); }

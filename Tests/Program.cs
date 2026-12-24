@@ -125,6 +125,7 @@ var tests = new (string, Action)[]
     ("review: adding leaves the pack's own choices alone", T.AddParts),
     ("review: settings on another drive follow the pack", T.SettingsOtherDrive),
     ("review: changed leftovers belong to the user", T.ChangedLeftover),
+    ("favorites come first, parts are recognised", T.Favorites),
     ("review: bad archives, programs, volumes, full drive", T.BadArchives),
     ("languages: plurals, order of names, dates", T.Languages),
 };
@@ -553,6 +554,19 @@ static class T
         e.AddTo(q, "A", keep: true); Eq("tuned", b.RG("enbseries.ini")); Eq("tuned", b.R("citizen/common/data/visualsettings.dat")); Eq("new", b.R("mods/new.rpf"));
         Eq(2, e.Replaced(q, "A").Count); e.AddTo(q, "A"); Eq("author", b.RG("enbseries.ini")); Eq("author", b.R("citizen/common/data/visualsettings.dat")); Eq(0, e.Replaced(q, "A").Count);
     }
+    public static void Favorites()
+    {
+        using var b = new Box().Game(true); var e = b.E(); PackInfo I(string n) => e.ListPacks().Single(p => p.Name == n);
+        foreach (var (n, f) in new[] { ("A", "plugins/ReShade.ini"), ("B", "GTA V/enbseries.ini"), ("C", "plugins/enblocal.ini") })
+            using (var p = b.Plan(e, b.Src(n, ("mods/" + n + ".rpf", n), (f, "x"), ("plugins/dxgi.dll", "x")))) e.Import(p, n);
+        True(I("A") is { HasReShade: true, HasEnb: false } && I("B") is { HasReShade: false, HasEnb: true } && I("C").HasEnb, "parts");
+        e.Activate("C"); True(I("C").HasEnb, "part of the active pack"); e.Activate("A"); True(I("A").HasReShade, "ReShade of the active pack");
+        e.SetFavorite("B", true); Eq("A B C", string.Join(' ', e.ListPacks().Select(p => p.Name)));
+        // Using it does not forget the choice; a copy starts without.
+        e.Activate("B"); e.Activate(null); True(I("B").Favorite, "kept"); e.Duplicate("B", "B2"); True(!I("B2").Favorite, "copy");
+        e.SetFavorite("B", false); True(e.ListPacks().All(p => !p.Favorite), "removed");
+    }
+
     public static void AddParts()
     {
         using var b = new Box().Game(true); var e = b.E(); const string r = "x64/audio/sfx/RESIDENT.rpf", w = "x64/audio/sfx/WEAPONS_PLAYER.rpf", solo = "mods/update/update.rpf";

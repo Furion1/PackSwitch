@@ -129,6 +129,12 @@ static class P
 
     static MainWindow Hidden(Engine engine, double width, double height, int guide = -1) =>
         new(engine, guide: guide) { WindowStartupLocation = WindowStartupLocation.Manual, Left = OnDesktop ? 40 : -20000, Top = 40, Width = width, Height = height, ShowActivated = false, ShowInTaskbar = false };
+    /// <summary>Everything a dialog says, with its folded parts open.</summary>
+    static string Says(MainWindow w)
+    {
+        var panel = Named<StackPanel>(w, "AskChoices"); foreach (var x in panel.Children.OfType<Expander>()) x.IsExpanded = true; panel.UpdateLayout();
+        return string.Join("\n", Find<TextBlock>(panel).Select(t => t.Text).Prepend(Named<TextBlock>(w, "AskText").Text));
+    }
     static bool Asks(MainWindow w) => Named<Grid>(w, "Overlay").Visibility == Visibility.Visible && Named<WrapPanel>(w, "AskButtons").Children.Count > 0;
     static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     static Button ById(DependencyObject o, string id) => Find<Button>(o).First(b => System.Windows.Automation.AutomationProperties.GetAutomationId(b) == id);
@@ -151,7 +157,7 @@ static class P
     {
         // Guide over a FiveM that already holds a pack.
         Directory.CreateDirectory(Path.Combine(engine.FiveM, "mods")); File.WriteAllText(Path.Combine(engine.FiveM, "mods", "mine.rpf"), "mine");
-        var w = Hidden(engine, 1040, 620, 0); w.Show(); await Until(() => w.GuideStep == 0); await Task.Delay(400); Shot(w, Path.Combine(output, "guide0a.png")); await Task.Delay(1000); Shot(w, Path.Combine(output, "guide0.png"));
+        var w = Hidden(engine, 960, 540, 0); w.Show(); await Until(() => w.GuideStep == 0); await Task.Delay(400); Shot(w, Path.Combine(output, "guide0a.png")); await Task.Delay(1000); Shot(w, Path.Combine(output, "guide0.png"));
         bool Fits() => new[] { "GuideTitle", "GuideText", "GuideNext", "GuidePicture" }.All(n => Inside(w, Named<FrameworkElement>(w, n), 20));
         Check("guide: opens, rest of the window locked, fits", Named<Grid>(w, "Guide").IsVisible && !Named<FrameworkElement>(w, "Body").IsEnabled && Fits());
         var next = Named<Button>(w, "GuideNext"); Click(next); await Task.Delay(500); Shot(w, Path.Combine(output, "guide1a.png")); await Task.Delay(900); Shot(w, Path.Combine(output, "guide1.png"));
@@ -171,7 +177,7 @@ static class P
         typeof(MainWindow).GetField("_wasRunning", Any)!.SetValue(w, true); await (Task)typeof(MainWindow).GetMethod("RefreshStatus", Any)!.Invoke(w, [])!; await Task.Delay(300); Shot(w, Path.Combine(output, "health1.png"));
         var notice = Named<Button>(w, "NoticeButton"); Check("pack state: warns after the game", notice.IsVisible && notice.Content as string == "Voir pourquoi" && health.ToolTip as string == "Ne marche pas dans ce pack : 1 fichier");
         Click(health); await Until(() => Asks(w)); await Task.Delay(400); Shot(w, Path.Combine(output, "health2.png"));
-        Check("pack state: names the file and why", Named<TextBlock>(w, "AskText").Text.Contains("bad.rpf\nSa signature est mauvaise") && Inside(w, Named<Border>(w, "Dialog"), 10));
+        Check("pack state: names the file and why", Says(w).Contains("bad.rpf\nSa signature est mauvaise") && Inside(w, Named<Border>(w, "Dialog"), 10));
         Press(w, "OK"); await Task.Delay(700); Check("pack state: notice gone once read, icon stays", !(notice.IsVisible && notice.Content as string == "Voir pourquoi") && health.IsVisible);
 
         // Help and report.
@@ -183,10 +189,10 @@ static class P
         Press(w, "Annuler"); await Task.Delay(400);
 
         // Menus at the edges, small and large window.
-        foreach (var (width, height) in new[] { (1040, 620), (1400, 900) })
+        foreach (var (width, height) in new[] { (960, 540), (1400, 900) })
         {
             (w.Width, w.Height) = (width, height); await Task.Delay(400);
-            Click(ById(w, "Language")); await Task.Delay(400); var menu = Open(); if (width == 1040) Save(menu, Path.Combine(output, "menu.png"));
+            Click(ById(w, "Language")); await Task.Delay(400); var menu = Open(); if (width == 960) Save(menu, Path.Combine(output, "menu.png"));
             Check($"{width}x{height} language menu: inside, every language, a flag each", Inside(w, menu, 10) && menu.Items.Count == Lang.All.Length && menu.Items.OfType<MenuItem>().All(m => m.Icon is Image { Source: not null, ActualWidth: 24 }));
             menu.IsOpen = false; await Task.Delay(200);
             var open = typeof(MainWindow).GetMethod("OpenMenu", Any)!; var cards = Find<Grid>(w).Where(g => g.DataContext is PackRow && g.Height == 226 && g.IsVisible).ToList();
@@ -197,15 +203,32 @@ static class P
                 if (!Inside(w, m, 10)) bad.Add($"{((PackRow)c.DataContext).Name} {p}"); m.IsOpen = false; await Task.Delay(30);
             }
             Check($"{width}x{height} pack menus at every corner of {cards.Count} cards stay inside {string.Join(" | ", bad)}", cards.Count > 2 && bad.Count == 0);
-            Click(Named<Button>(w, "HeroMore")); await Task.Delay(300); var hero = Open(); Check($"{width}x{height} menu of the installed pack inside", Inside(w, hero, 10)); if (width == 1040) Save(hero, Path.Combine(output, "heromenu.png")); hero.IsOpen = false; await Task.Delay(200);
+            Click(Named<Button>(w, "HeroMore")); await Task.Delay(300); var hero = Open(); Check($"{width}x{height} menu of the installed pack inside", Inside(w, hero, 10)); if (width == 960) Save(hero, Path.Combine(output, "heromenu.png")); hero.IsOpen = false; await Task.Delay(200);
         }
+
+        // The smallest window: the whole left side fits, and the switch is on the card.
+        (w.Width, w.Height) = (960, 540); await Task.Delay(500); Shot(w, Path.Combine(output, "small.png"));
+        Check("smallest window: card, switch, launch and space all visible", new[] { "Front", "Power", "PowerText", "Launch", "Storage", "ImportButton", "Count" }.All(n => Inside(w, Named<FrameworkElement>(w, n), 8)));
+        (w.Width, w.Height) = (1040, 620); await Task.Delay(300);
+
+        // Favorites come first, and stay after a rename.
+        ((ContextMenu)typeof(MainWindow).GetMethod("PackMenu", Any)!.Invoke(w, [Card(w, "FPS Boost").DataContext])!).Items.OfType<MenuItem>().First(m => m.Header as string == "Ajouter aux favoris").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); await Task.Delay(700);
+        Check("favorite: first, with a star", Named<ItemsControl>(w, "Packs").Items[0] is PackRow { Name: "FPS Boost", Favorite: true }); Shot(w, Path.Combine(output, "favorite.png"));
+        engine.Rename("FPS Boost", "FPS"); Check("favorite: kept by a rename", engine.ListPacks().Single(p => p.Name == "FPS").Favorite); engine.Rename("FPS", "FPS Boost");
+        Click(Find<Button>(Card(w, "FPS Boost")).First(b => b.ToolTip as string == "Retirer des favoris")); await Task.Delay(700); Check("favorite: one click on the star removes it", !engine.ListPacks().Any(p => p.Favorite));
+
+        // A closed message stays closed, and is remembered for an old pack.
+        var closed = ""; w.NoticeClosed += k => closed = k; var bar = Named<Border>(w, "Notice"); Check("message about the old pack", bar.IsVisible && Named<TextBlock>(w, "NoticeText").Text.Contains("modsa"));
+        Click(Named<Button>(w, "NoticeClose")); await Task.Delay(700); Check("message: closed for good", !bar.IsVisible && closed == "disabled modsa + pluginsa"); w.ClosedNotices.Clear();
 
         // Single-player mods: visible in the import, not ticked.
         var solo = Path.Combine(output, "solo"); foreach (var f in new[] { "mods/a.rpf", "GTA V/d3d11.dll", "GTA V/mods/update/update.rpf" }) { Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(solo, f))!); File.WriteAllText(Path.Combine(solo, f), "x"); }
         Drag(w, DragDrop.DropEvent, solo); await Until(() => Asks(w)); await Task.Delay(400); Shot(w, Path.Combine(output, "solo.png"));
         var options = Named<StackPanel>(w, "AskChoices").Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().Select(o => o.IsChecked == true).ToList();
-        Check("import: ENB announced without a choice, single-player mods visible and not ticked", options.SequenceEqual([false]) && Named<TextBlock>(w, "AskText").Text.Contains("Dans GTA V : 1 fichier."));
-        Press(w, "Nouveau pack"); await Until(() => Named<TextBlock>(w, "AskTitle").Text == "Nom du nouveau pack" && Asks(w)); Press(w, "OK"); await Task.Delay(1500);
+        Check("import: ENB announced without a choice, single-player mods visible and not ticked", options.SequenceEqual([false]) && Says(w).Contains("Dans GTA V : 1 fichier\n"));
+        var photo = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(output))!, "photo.jpg"); w.AskPicture = () => photo;
+        Press(w, "Nouveau pack"); await Until(() => Named<TextBlock>(w, "AskTitle").Text == "Nom du nouveau pack" && Asks(w)); Press(w, "Choisis une image"); await Until(() => Named<TextBlock>(w, "AskText").Text.Contains("photo.jpg") && Asks(w)); await Task.Delay(300); Shot(w, Path.Combine(output, "name.png")); Press(w, "OK"); await Task.Delay(1500);
+        Check("import: picture chosen on the way", engine.ListPacks().Where(p => p.Solo > 0).All(p => engine.CoverOf(p.Name) is not null));
         Check("import: choice kept", engine.ListPacks().Any(p => p is { Solo: 1, SoloOn: false, Gta: 1, GtaOn: true }));
 
         // A pack that is not clear: versions first, then places, then the usual summary.
@@ -225,7 +248,7 @@ static class P
         Check("unclear pack: suggestion for a visual file", visual.IsChecked == true && tools.IsChecked == false);
         tools.IsChecked = true; await Task.Delay(200); Check("unclear pack: one answer per row", radios.Count(r => r.IsChecked == true) == 5); Shot(w, Path.Combine(output, "places2.png"));
         Press(w, "Continuer"); await Next("Importer ce pack ?"); Shot(w, Path.Combine(output, "messy.png"));
-        var summary = Named<TextBlock>(w, "AskText").Text;
+        var summary = Says(w); await Task.Delay(100); Shot(w, Path.Combine(output, "messy2.png"));
         Check("unclear pack: says why files are left out", summary.Contains("Les programmes ne sont jamais installés :") && summary.Contains("tex.ytd") && summary.Contains("OpenIV"));
         Press(w, "Nouveau pack"); await Next("Nom du nouveau pack"); Press(w, "OK"); await Until(() => engine.ListPacks().Any(p => p.Name == "Pack en vrac")); await Task.Delay(500);
         string In(string f) => File.ReadAllText(Path.Combine(engine.Library, "Pack en vrac", f));
@@ -234,7 +257,7 @@ static class P
         var useless = Path.Combine(output, "Texture"); Directory.CreateDirectory(useless); File.WriteAllText(Path.Combine(useless, "ciel.ytd"), "x");
         Drag(w, DragDrop.DropEvent, useless); await Next("Impossible"); Check("nothing to install: says why", Named<TextBlock>(w, "AskText").Text.Contains(".rpf :\n") && Named<TextBlock>(w, "AskText").Text.Contains("ciel.ytd")); Shot(w, Path.Combine(output, "useless.png")); Press(w, "OK"); await Task.Delay(300);
         // What FiveM or some servers will not take is said before the import.
-        Drag(w, DragDrop.DropEvent, Refused(output)); await Next("Importer ce pack ?"); Shot(w, Path.Combine(output, "refused.png")); summary = Named<TextBlock>(w, "AskText").Text;
+        Drag(w, DragDrop.DropEvent, Refused(output)); await Next("Importer ce pack ?"); Shot(w, Path.Combine(output, "refused.png")); summary = Says(w);
         Check("import: unreadable mod, pure mode sound, forbidden plugin and ENB settings announced", summary.Contains("assembly.xml dedans) :\ndlc.rpf") && !summary.Contains("bon.rpf") && summary.Contains("pour y jouer :\nONESHOT_AMBIENCE.rpf") && summary.Contains("OpenIV.asi l'empêche") && summary.Contains("relationships.dat") && summary.Contains("Les réglages ENB de ce pack vont aussi dans GTA V"));
         Press(w, "Annuler"); await Task.Delay(400);
         // Added to a stored pack: the new sound is not wanted, the pack's own answer does not change.
@@ -275,6 +298,7 @@ static class P
         Tap(Chip("Pack de Lucas", "sound")); await Until(Free); await Task.Delay(200);
         Check("sound off for a stored pack", Chip("Pack de Lucas", "sound").IsChecked == false && !Chip("Pack de Lucas", "gta").IsVisible && engine.ListPacks().Single(p => p.Name == "Pack de Lucas") is { SoundOn: false, GtaOn: true });
         Shot(w, Path.Combine(output, "g1.png"));
+        Check("message at the bottom: no card behind it", Named<Border>(w, "Toast").IsVisible && Named<ScrollViewer>(w, "Scroller") is var sc && sc.TranslatePoint(new Point(0, sc.ActualHeight), w).Y <= Named<Border>(w, "Toast").TranslatePoint(new Point(), w).Y + 1);
 
         // picture dropped on a card
         var over = Drag(Card(w, "Roleplay sombre"), DragDrop.DragOverEvent, picture);
@@ -365,7 +389,7 @@ static class P
         Check("photo pack landed", engine.Active == "Roleplay sombre" && Named<Grid>(w, "Pack").Clip is null && Switch() > 0.98);
         Shot(w, Path.Combine(output, "h5.png"));
         // Pixels of a photo must stay inside the card's rounded corners.
-        var card = new Rect(100, 50, 372, 238); const double round = 30;
+        var card = new Rect(100, 50, 372, 276); const double round = 30;
         var outside = Flight.FromPicture((BitmapSource)Cover.Load(picture, 800)!, card, round).Where(b => b.Opacity > 0).Count(b =>
             new[] { -1, 1 }.SelectMany(i => new[] { -1, 1 }.Select(j => new Point(b.At.X + i * b.Size / 2, b.At.Y + j * b.Size / 2))).Any(q =>
             {
@@ -378,7 +402,9 @@ static class P
         var early = 0; var seen = 0;
         void Watch(object? _, EventArgs e)
         {
-            if (!Named<Flight>(w, "Pixels").Busy || engine.Active is not null) return;
+            if (!Named<Flight>(w, "Pixels").Busy) return;
+            // The app never reads this file during a switch: here it can be in the middle of being written.
+            try { if (engine.Active is not null) return; } catch (IOException) { return; }
             var small = Find<Grid>(w).FirstOrDefault(g => g.DataContext is PackRow { Name: "Roleplay sombre" } && g.Height == 226);
             if (small is null) return;
             seen++;
@@ -410,7 +436,7 @@ static class P
         // import dialog with GTA files and sounds, sound left out
         Drag(w, DragDrop.DropEvent, full); await Until(Asking); await Task.Delay(400);
         var options = Named<StackPanel>(w, "AskChoices").Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().ToList();
-        Check("import only offers the sound", options.Count == 1 && options[0].IsChecked == true && Named<TextBlock>(w, "AskText").Text.Contains("Dans GTA V : 2 fichiers."));
+        Check("import only offers the sound", options.Count == 1 && options[0].IsChecked == true && Says(w).Contains("Dans GTA V : 2 fichiers\n"));
         Tap(options[0]); await Task.Delay(100); Shot(w, Path.Combine(output, "g3.png"));
         Press("Nouveau pack"); await Until(() => Named<TextBlock>(w, "AskTitle").Text == "Nom du nouveau pack" && Asking()); Press("OK"); await Until(Idle); await Task.Delay(300);
         Check("imported without sound, sound kept aside", engine.ListPacks().Single(p => p.Name == "Pack complet") is { SoundOn: false, GtaOn: true, Sounds: 2, Gta: 2, Mods: 1, Plugins: 1 });
@@ -449,7 +475,7 @@ static class P
         foreach (var (code, _) in some)
         {
             Lang.Use(code);
-            var x = new MainWindow(engine) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Width = 1040, Height = 620, ShowActivated = false, ShowInTaskbar = false };
+            var x = new MainWindow(engine) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Width = 960, Height = 540, ShowActivated = false, ShowInTaskbar = false };
             x.Show(); await Until(() => Find<Sphere>(x).Count() > 4); await Task.Delay(900);
             List<string> Cut() => Find<TextBlock>(x).Where(t => t.IsVisible && t.Text.Length > 1 && t.TextTrimming == TextTrimming.None).Where(t =>
             {
@@ -467,7 +493,7 @@ static class P
             Drag(x, DragDrop.DropEvent, Messy(output));
             for (var q = 0; q < 3; q++)
             {
-                var before = q; await Until(() => Asks(x) && (before == 0 ? Named<StackPanel>(x, "AskChoices").Children.OfType<Button>().Any() : before == 1 ? Find<RadioButton>(x).Any() : !Find<RadioButton>(Named<StackPanel>(x, "AskChoices")).Any() && Named<StackPanel>(x, "AskChoices").Children.Count == 0));
+                var before = q; await Until(() => Asks(x) && (before == 0 ? Named<StackPanel>(x, "AskChoices").Children.OfType<Button>().Any() : before == 1 ? Find<RadioButton>(x).Any() : Find<Expander>(Named<StackPanel>(x, "AskChoices")).Any()));
                 await Task.Delay(350); cut.AddRange(Cut()); if (!Inside(x, Named<Border>(x, "Dialog"), 10)) cut.Add($"question {q} outside"); Shot(x, Path.Combine(output, $"langq{q}_{code}.png"));
                 Click(q == 0 ? Named<StackPanel>(x, "AskChoices").Children.OfType<Button>().ElementAt(1) : q == 1 ? Named<WrapPanel>(x, "AskButtons").Children.OfType<Button>().Last() : Named<WrapPanel>(x, "AskButtons").Children.OfType<Button>().First());
             }

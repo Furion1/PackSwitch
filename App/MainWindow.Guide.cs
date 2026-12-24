@@ -116,7 +116,8 @@ public partial class MainWindow
     {
         HeroHealth.Visibility = _health is null ? Visibility.Collapsed : Visibility.Visible;
         if (_health is null) return;
-        HeroHealth.Content = _health.State switch { HealthState.Good => "\uE73E", HealthState.Bad => "\uE7BA", _ => "\uE9CE" };
+        HeroHealth.Tag = _health.State switch { HealthState.Good => "\uE73E", HealthState.Bad => "\uE7BA", _ => "\uE9CE" };
+        HeroHealth.Content = _health.State switch { HealthState.Good => T("No problem"), HealthState.Bad => Many(_health.Issues.Count, "problem"), _ => T("Not checked") };
         var text = HealthTitle(_health);
         HeroHealth.ToolTip = text;
         AutomationProperties.SetName(HeroHealth, text);
@@ -137,13 +138,13 @@ public partial class MainWindow
         var lines = new List<string>();
         if (h.Played is { } t) lines.Add(T($"Last game with this pack: {t.ToString("g", Culture)}"));
         if (h.Loaded.Count > 0) lines.Add(T("Loaded: ") + string.Join(", ", h.Loaded.Select(Known)));
-        lines.AddRange(h.Issues.Take(12).Select(i => i.File + "\n" + i.Why));
-        if (h.Issues.Count > 12) lines.Add(T($"... and {h.Issues.Count - 12} more"));
+        var notes = h.Issues.Take(12).Select(i => Note("\uE7BA", "Warn", i.File + "\n" + i.Why)).ToList();
+        if (h.Issues.Count > 12) notes.Add(Note("\uE712", "Dim", T($"... and {h.Issues.Count - 12} more").Trim()));
         if (h.NoModsThere) lines.Add(T("That server is in “pure mode”: FiveM skips the mods folder and the .asi plugins there. This does not come from your pack."));
         else if (h.State == HealthState.Unknown) lines.Add(T("Start FiveM once with this pack and enter a server. PackSwitch then reads FiveM's log and shows here what did not load."));
-        else lines.Add(T("FiveM only reports what it refuses. If a mod is not listed but you do not see it in game, another mod may replace the same thing."));
+        else notes.Add(Note("\uE946", "Dim", T("FiveM only reports what it refuses. If a mod is not listed but you do not see it in game, another mod may replace the same thing.")));
         var blocked = _engine.InstalledReShade == ReShadeState.Blocked;
-        var (choice, _) = await Ask(HealthTitle(h), string.Join("\n\n", lines), null, blocked ? ["OK", T("Unblock")] : ["OK"]);
+        var (choice, _) = await Ask(HealthTitle(h), string.Join("\n\n", lines), null, blocked ? ["OK", T("Unblock")] : ["OK"], options: [.. notes]);
         if (h.Played is { } p) await Task.Run(() => _engine.MarkSeen(p));
         if (choice == T("Unblock")) await UnblockReShade();
     }

@@ -21,6 +21,10 @@ public sealed record PackInfo(string Name, bool IsActive, int Mods, long ModsByt
     public int Solo { get; init; }
     public long SoloBytes { get; init; }
     public bool SoloOn { get; init; }
+    public bool HasReShade { get; init; }
+    public bool HasEnb { get; init; }
+    /// <summary>Listed before the others.</summary>
+    public bool Favorite { get; init; }
 }
 
 /// <summary>Folders the user switched off by renaming them, such as modsa and pluginsa.</summary>
@@ -55,6 +59,7 @@ public sealed partial class Engine
         public DateTime? Seen { get; set; }
         /// <summary>Last change of what this pack installs. Earlier games say nothing about it.</summary>
         public DateTime? Changed { get; set; }
+        public bool Favorite { get; set; }
     }
 
     static readonly string[] Movable = ["mods", "plugins"];
@@ -167,8 +172,9 @@ public sealed partial class Engine
                     Sounds = gta["sound"].Count(), SoundBytes = gta["sound"].Sum(), SoundOn = !meta.NoSound,
                     Solo = gta["solo"].Count(), SoloBytes = gta["solo"].Sum(), SoloOn = meta.SoloOn,
                     Gta = gta["gta"].Count(), GtaBytes = gta["gta"].Sum(), GtaOn = !meta.NoGta,
+                    HasReShade = ReShade.IsIn(ContentDir(n, "plugins")), HasEnb = Core.Gta.HasEnb(ContentDir(n, "plugins")) || Core.Gta.HasEnb(root), Favorite = meta.Favorite,
                 };
-            }).OrderByDescending(p => p.IsActive).ThenByDescending(p => p.LastUsed).ThenBy(p => p.Name).ToList();
+            }).OrderByDescending(p => p.IsActive).ThenByDescending(p => p.Favorite).ThenByDescending(p => p.LastUsed).ThenBy(p => p.Name).ToList();
         }
     }
 
@@ -646,6 +652,19 @@ public sealed partial class Engine
             if (name == Active) throw new PackException(T("This pack is active. Switch to another one before deleting it."));
             using var tx = new Transaction(Library);
             tx.Move(PackDir(name), Path.Combine(Library, TrashName, $"{name} {DateTime.Now:yyyy-MM-dd HH-mm-ss}"));
+            tx.Commit();
+        }
+    }
+
+    public void SetFavorite(string name, bool on)
+    {
+        lock (_gate)
+        {
+            EnsurePack(name);
+            var meta = LoadMeta(name);
+            meta.Favorite = on;
+            using var tx = new Transaction(Library);
+            SaveMeta(tx, name, meta);
             tx.Commit();
         }
     }

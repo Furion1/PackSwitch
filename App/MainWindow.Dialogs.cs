@@ -42,6 +42,8 @@ public partial class MainWindow
         ToastButton.Content = button;
         ToastButton.Visibility = button is null ? Visibility.Collapsed : Visibility.Visible;
         Toast.Visibility = Visibility.Visible;
+        // The cards stop above the message instead of running under it.
+        Scroller.Margin = new Thickness(0, 0, 4, 90);
         if (Motion)
         {
             Toast.BeginAnimation(OpacityProperty, Anim(0, 1, 200));
@@ -53,7 +55,7 @@ public partial class MainWindow
         _toastTimer.Start();
     }
 
-    void HideToast() { _toastTimer.Stop(); Toast.Visibility = Visibility.Collapsed; }
+    void HideToast() { _toastTimer.Stop(); Toast.Visibility = Visibility.Collapsed; Scroller.Margin = new Thickness(0, 0, 4, 0); }
 
     async void OnToast(object s, RoutedEventArgs e) { HideToast(); if (_toast is { } t) await Do(t); }
 
@@ -103,6 +105,18 @@ public partial class MainWindow
         var result = await done.Task;
         HideOverlay();
         return (result, AskInput.Text);
+    }
+
+    /// <summary>One point inside a dialog: an icon, a title, what it means and the files concerned. The title is the first line of a text that has several.</summary>
+    Border Note(string icon, string brush, string text, string files = "")
+    {
+        var parts = text.Split('\n', 2);
+        var words = new StackPanel();
+        words.Children.Add(new TextBlock { Text = parts[0], TextWrapping = TextWrapping.Wrap, FontWeight = parts.Length > 1 ? FontWeights.SemiBold : FontWeights.Medium });
+        foreach (var more in parts.Skip(1).Append(files).Where(x => x.Length > 0))
+            words.Children.Add(new TextBlock { Text = more, FontSize = 14, Foreground = (Brush)FindResource("Dim"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
+        var sign = new TextBlock { Style = (Style)FindResource("Icon"), Text = icon, FontSize = 17, Foreground = (Brush)FindResource(brush), Width = 24, Margin = new Thickness(0, 1, 14, 0), VerticalAlignment = VerticalAlignment.Top, TextAlignment = TextAlignment.Center };
+        return new Border { Background = (Brush)FindResource("Raised"), CornerRadius = new CornerRadius(20), Padding = new Thickness(16, 13, 18, 14), Margin = new Thickness(0, 10, 4, 0), Child = new DockPanel { Children = { sign, words } } };
     }
 
     Task<(string Button, string Text)> Ask(string title, string text, string? input, params string[] buttons) => Ask(title, text, input, buttons, null);
@@ -157,15 +171,18 @@ public partial class MainWindow
     }
 
     /// <summary>Asks until the name is usable. Null when cancelled.</summary>
-    async Task<string?> AskName(string title, string text, string suggestion)
+    /// <param name="picture">Lets the user choose a picture on the way, and answers with a line that says which.</param>
+    async Task<string?> AskName(string title, string text, string suggestion, Func<string?>? picture = null)
     {
         string? error = null;
         while (true)
         {
-            var (button, name) = await Ask(title, text, suggestion, [Cancel, "OK"], error);
+            var (button, name) = await Ask(title, text, suggestion, picture is null ? [Cancel, "OK"] : [Cancel, T("Choose a picture"), "OK"], error);
             if (button == Cancel) return null;
+            if (button != "OK") { text = picture!() ?? text; suggestion = name; error = null; continue; }
             try { return _engine.CheckNewName(name); }
             catch (PackException e) { error = e.Message; suggestion = name; }
         }
     }
+
 }

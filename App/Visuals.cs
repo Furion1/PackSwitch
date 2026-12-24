@@ -58,6 +58,26 @@ public sealed class Sphere : Drawn
         return h % 1000 / 1000.0;
     }
 
+    static readonly Color[] Tints = new[] { "#CDEFF1", "#F3E2C4", "#CFF2D6", "#DCD8F8", "#F6D5DC", "#C9E0FA", "#E6F1BE", "#F8D8C2" }.Select(c => (Color)ColorConverter.ConvertFromString(c)).ToArray();
+
+    /// <summary>A pale color of its own for each pack. All are as light as the app's ice, so dark text reads the same on them.</summary>
+    public static Color Tint(string seed) => Tints[(int)(Hash(seed + "tint") * Tints.Length)];
+
+    /// <summary>What the sphere is made of, from 0 (dark) to 1: bands, land, craters... FiveM itself stays plain.</summary>
+    static double Ground(int kind, double shift, double x, double y, double z)
+    {
+        var turn = Math.Atan2(x, z);
+        return kind switch
+        {
+            1 => Math.Sin((y + x * 0.35) * 8.2 + shift * 6) > 0 ? 1 : 0.4,
+            2 => Math.Sin(x * 4.1 + shift * 9) + Math.Sin(y * 5.3 + shift * 17) + Math.Sin((x + y) * 3.1 + shift * 5) > -0.35 ? 1 : 0.38,
+            3 => Math.Sin(turn * 3.2 + y * 5 + shift * 6) > 0 ? 1 : 0.4,
+            4 => Math.Sin(x * 7.4 + shift * 6) * Math.Sin(y * 7.4 + shift * 11) > 0.3 ? 0.3 : 1,
+            5 => Math.Abs(y + x * 0.4 + (shift - 0.5) * 0.4) < 0.17 ? 0.12 : 1,
+            _ => 1,
+        };
+    }
+
     /// <summary>Dots of the sphere in a 1 x 1 square: center, size and opacity.</summary>
     public static IEnumerable<(double X, double Y, double Size, double Opacity)> Dots(string seed, double light, bool invert)
     {
@@ -65,12 +85,14 @@ public sealed class Sphere : Drawn
         var a = Math.PI * (0.12 + Hash(seed) * 0.76) + light * Math.PI * 2;
         double lx = Math.Cos(a), ly = -0.25 - 0.45 * Hash(seed + "y"), lz = Math.Sin(a);
         var len = Math.Sqrt(lx * lx + ly * ly + lz * lz);
+        var kind = seed == "FiveM" ? 0 : 1 + (int)(Hash(seed + "ground") * 5);
+        var shift = Hash(seed + "shift");
         for (var row = 0; row < N; row++)
             for (var col = 0; col < N; col++)
             {
                 double x = (col + 0.5) / N * 2 - 1, y = (row + 0.5) / N * 2 - 1, d = x * x + y * y;
                 if (d > 1) continue;
-                var lit = Math.Max(0, (x * lx + y * ly + Math.Sqrt(1 - d) * lz) / len);
+                var lit = Math.Max(0, (x * lx + y * ly + Math.Sqrt(1 - d) * lz) / len) * Ground(kind, shift, x, y, Math.Sqrt(1 - d));
                 var v = invert ? 1 - lit * 0.92 : lit;
                 // A checker in the half tones keeps the pixel look.
                 if (v is > 0.12 and < 0.55 && (row + col) % 2 == 0) v *= 0.55;
@@ -129,47 +151,6 @@ public sealed class RollSwitch : Drawn
             // Once on, even the dark side glows, so the sphere stands out from the track.
             Dot(dc, Lit, x, y, Math.Max(d.Size, 0.05) * r * 2, Math.Max(d.Opacity, 0.42) * on);
         }
-    }
-}
-
-/// <summary>Half gauge with a needle.</summary>
-public sealed class Gauge : Drawn
-{
-    public static readonly DependencyProperty ValueProperty = Prop(nameof(Value), typeof(Gauge), 0.0);
-    public static readonly DependencyProperty TrackProperty = Prop<Brush>(nameof(Track), typeof(Gauge), Brushes.Gray);
-    public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
-    public Brush Track { get => (Brush)GetValue(TrackProperty); set => SetValue(TrackProperty, value); }
-
-    protected override void OnRender(DrawingContext dc)
-    {
-        var r = Math.Min(ActualWidth / 2, ActualHeight - 5);
-        if (r < 8) return;
-        var c = new Point(ActualWidth / 2, r);
-        var v = Math.Clamp(Value, 0, 1);
-        Sector(dc, Track, c, r, 0, 1);
-        if (v > 0.002) Sector(dc, Ink, c, r, 0, v);
-        var a = Math.PI * (1 - v);
-        var tip = new Point(c.X + Math.Cos(a) * r * 0.86, c.Y - Math.Sin(a) * r * 0.86);
-        var pen = new Pen(Brushes.White, 4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(0x1A, 0x1B, 0x20)), 9) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, c, tip);
-        dc.DrawLine(pen, c, tip);
-        dc.DrawEllipse(Brushes.White, null, c, 5, 5);
-    }
-
-    static void Sector(DrawingContext dc, Brush b, Point c, double r, double from, double to)
-    {
-        Point P(double t, double k) => new(c.X - Math.Cos(Math.PI * t) * r * k, c.Y - Math.Sin(Math.PI * t) * r * k);
-        const double inner = 0.56;
-        var g = new StreamGeometry();
-        using (var ctx = g.Open())
-        {
-            ctx.BeginFigure(P(from, 1), true, true);
-            ctx.ArcTo(P(to, 1), new Size(r, r), 0, false, SweepDirection.Clockwise, false, false);
-            ctx.LineTo(P(to, inner), false, false);
-            ctx.ArcTo(P(from, inner), new Size(r * inner, r * inner), 0, false, SweepDirection.Counterclockwise, false, false);
-        }
-        g.Freeze();
-        dc.DrawGeometry(b, null, g);
     }
 }
 

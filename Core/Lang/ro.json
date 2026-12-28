@@ -311,5 +311,9 @@
  "#problem": "problemă|probleme|de probleme",
  "Add to favorites": "Adaugă la favorite",
  "Remove from favorites": "Elimină din favorite",
- "Close this message": "Închide acest mesaj"
+ "Close this message": "Închide acest mesaj",
+ "Which ReShade preset?": "Ce preset ReShade?",
+ "This pack asks ReShade for “{0}”, which is not in it. Choose the one to start with. You can change it later in ReShade.": "Acest pachet îi cere lui ReShade „{0}”, care nu este inclus. Alege cu care să înceapă. Îl poți schimba mai târziu în ReShade.",
+ "This pack asks ReShade for “{0}”, which is not in it\n“{1}” is used instead.": "Acest pachet îi cere lui ReShade „{0}”, care nu este inclus\nÎn locul lui se folosește „{1}”.",
+ "ReShade will start with every effect off\nThis pack asks for “{0}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one.": "ReShade va porni cu toate efectele oprite\nAcest pachet cere „{0}”, care nu este inclus. Alege alt preset în ReShade sau cere-l pe acesta autorului pachetului."
 }

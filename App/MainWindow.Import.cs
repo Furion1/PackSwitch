@@ -20,7 +20,7 @@ public partial class MainWindow
         {
             await Work(T("Reading the pack"), _ => plan = ImportPlan.Create(paths, _engine.LoadIndex(), _engine.Library, _engine.Gta));
             var p = plan!;
-            if (!await AskVersions(p) || !await AskPlaces(p)) return;
+            if (!await AskVersions(p) || !await AskPlaces(p) || !await AskPreset(p)) return;
             if (p.Found.Count == 0) throw new PackException(T("No pack files found (mods, plugins, citizen, ReShade, ENB, sounds).") + "\n" + LeftOut(p, p.Ignored.Where(f => p.WhyIgnored(f) is not null)));
 
             var inFiveM = new[] { (p.Count("mods"), "mod"), (p.Count("plugins"), "plugin"), (p.Count("citizen"), "citizen") }.Where(x => x.Item1 > 0)
@@ -35,6 +35,11 @@ public partial class MainWindow
             else if (p.EnbCopied > 0) Add("\uE73E", "Ice", T("This pack's ENB settings also go to GTA V, because FiveM reads them there."));
             if (p.Sounds > 0) points.Add(sound = Option("OptionSound", Many(p.Sounds, "game sound") + $" ({Files.FormatSize(p.BytesOf(f => f.Kind == "gta" && Gta.IsSound(f.Rel)))})", T("They replace GTA V's own. Your current sounds are kept and come back afterwards.")));
             if (p.Solo > 0) points.Add(solo = Option("OptionSolo", T("Single-player mods") + $" ({Files.FormatSize(p.BytesOf(f => f.Kind == "gta" && Gta.IsSolo(f.Rel)))})", T("FiveM does not read them. Tick only if you also play GTA V without FiveM."), false));
+            if (p.MissingPreset is { } preset)
+            {
+                if (p.PresetUsed is not { } used) Add("\uE7BA", "Warn", T($"ReShade will start with every effect off\nThis pack asks for “{preset}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one."));
+                else if (p.Presets.Count == 1) Add("\uE946", "Dim", T($"This pack asks ReShade for “{preset}”, which is not in it\n“{Path.GetFileName(used)}” is used instead."));
+            }
             var exe = p.Executables.ToList();
             if (exe.Count > 0) Add("\uEA18", "Warn", T($"This pack runs code on your PC ({Many(exe.Count, "file")})\nContinue only if you trust the source:"), Short(exe));
             var open = p.OpenSounds.ToList();
@@ -129,6 +134,16 @@ public partial class MainWindow
         var (choice, _) = await Ask(T("Where do these files go?"), T("They are not clearly sorted in this pack. The likely place is already selected. If you are not sure, leave it as it is."), null, [Cancel, T("Continue")], options: rows);
         if (choice == Cancel) return false;
         await Work(T("Comparing"), _ => p.Answer(answers.Select(a => (a.Key, a.Value))));
+        return true;
+    }
+
+    /// <summary>Only when ReShade would start without its preset and the pack has several others. False when cancelled.</summary>
+    async Task<bool> AskPreset(ImportPlan p)
+    {
+        if (p.MissingPreset is not { } missing || p.Presets.Count < 2) return true;
+        var (choice, _) = await Ask(T("Which ReShade preset?"), T($"This pack asks ReShade for “{missing}”, which is not in it. Choose the one to start with. You can change it later in ReShade."), null, [Cancel], choices: [.. p.Presets]);
+        if (choice == Cancel) return false;
+        p.UsePreset(choice);
         return true;
     }
 

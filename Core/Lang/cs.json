@@ -311,5 +311,9 @@
  "#problem": "problém|problémy|problémů",
  "Add to favorites": "Přidat k oblíbeným",
  "Remove from favorites": "Odebrat z oblíbených",
- "Close this message": "Zavřít tuto zprávu"
+ "Close this message": "Zavřít tuto zprávu",
+ "Which ReShade preset?": "Který preset ReShade?",
+ "This pack asks ReShade for “{0}”, which is not in it. Choose the one to start with. You can change it later in ReShade.": "Tento balíček chce po ReShade „{0}“, který v něm není. Vyber, kterým začít. Později ho můžeš v ReShade změnit.",
+ "This pack asks ReShade for “{0}”, which is not in it\n“{1}” is used instead.": "Tento balíček chce po ReShade „{0}“, který v něm není\nMísto něj se použije „{1}“.",
+ "ReShade will start with every effect off\nThis pack asks for “{0}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one.": "ReShade se spustí se všemi efekty vypnutými\nTento balíček chce „{0}“, který v něm není. Vyber v ReShade jiný preset, nebo o tento požádej autora balíčku."
 }

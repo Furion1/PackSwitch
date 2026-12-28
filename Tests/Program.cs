@@ -91,6 +91,7 @@ var tests = new (string, Action)[]
     ("import: unclear files are asked, others explained", T.DoubtsAsked),
     ("import: a clear pack asks nothing", T.NothingAsked),
     ("import: the rules of FiveM's own source", T.FiveMRules),
+    ("import: ReShade finds its preset, or the user is told", T.PresetFound),
     ("add to active and stored pack", T.AddTo),
     ("duplicate, rename, remove", T.Manage),
     ("modsa + pluginsa adopted as one pack", T.Disabled),
@@ -651,6 +652,40 @@ static class T
             ("V2/PACK SON/RESIDENT.rpf", "1"), ("V2/FIVEM/plugins/d3d11.dll", "1"), ("V2/FIVEM/plugins/dxgi.dll", "1"), ("V2/FIVEM/plugins/QuantV.addon", "1"), ("V2/FIVEM/plugins/QuantV.preset.ini", "1"), ("V2/FIVEM/plugins/reshade-shaders/Shaders/x.fx", "1"),
             ("V2/FIVEM/plugins/reshade-shaders/Textures/x.png", "1"), ("V2/FIVEM/plugins/High/p.ini", "1"), ("V2/FIVEM/plugins/Low/p.ini", "2"), ("V2/lisez.txt", "1"), ("V2/apercu.jpg", "1"), ("V2/desktop.ini", "1")));
         Eq("", Asked(p)); True(p.Versions is null, "version"); Eq(16, p.Found.Count); Eq(3, p.Ignored.Count);
+    }
+    public static void PresetFound()
+    {
+        using var b = new Box(); var e = b.E(); var n = 0;
+        const string on = "Techniques=A@a.fx\r\n[a.fx]\r\nX=1", dll = "plugins/dxgi.dll", ini = "plugins/ReShade.ini";
+        ImportPlan P(string config, params string[] presets) => b.Plan(e, b.Src("p" + n++, [(dll, "d"), (ini, config), ("plugins/QuantV.preset.ini", "Techniques=Q@q.fx"), .. presets.Select(x => (x, on + x))]));
+        string Ini(ImportPlan p) => File.ReadAllText(p.Found.Single(f => f.Rel == "ReShade.ini").Source);
+        const string froid = "[GENERAL]\r\nA=1\r\nPresetPath=.\\V2\\! FROID CLAIR.ini\r\nB=é\r\n";
+        // In its place: the file is the author's own, untouched.
+        using (var p = P(froid, "plugins/V2/! FROID CLAIR.ini")) { Eq(null, p.MissingPreset); True(!p.Owns(p.Found.Single(f => f.Rel == "ReShade.ini").Source), "rewritten for nothing"); }
+        // Next to plugins: its folder is kept, and so is a second one of the same name.
+        using (var p = P(froid, "V2/! FROID CLAIR.ini", "V1/! FROID CLAIR.ini"))
+        {
+            p.Answer(p.Doubts.Select(d => (d, d.Suggested))); Eq(null, p.MissingPreset); Eq(0, p.Conflicts.Count);
+            e.Import(p, "Froid"); e.Activate("Froid"); True(b.R("plugins/V2/! FROID CLAIR.ini").EndsWith("V2/! FROID CLAIR.ini") && b.Has("plugins/V1/! FROID CLAIR.ini"), "preset lost"); e.Activate(null);
+        }
+        // Elsewhere in the pack, or written with the path of the author's PC: ReShade.ini leads to it.
+        using (var p = P(froid, "plugins/PRESET/! froid clair.ini", "plugins/PRESET/b.ini")) { Eq(null, p.MissingPreset); Eq(froid.Replace("V2\\! FROID CLAIR", "PRESET\\! froid clair"), Ini(p)); }
+        using (var p = P("PresetPath=C:\\Users\\Zoé\\FiveM.app\\plugins\\été,, a.ini\nStartupPresetPath=", "plugins/été, a.ini", "plugins/b.ini")) { Eq(null, p.MissingPreset); Eq("PresetPath=.\\été,, a.ini\nStartupPresetPath=", Ini(p)); }
+        // The startup preset comes first in ReShade.
+        using (var p = P("PresetPath=.\\a.ini\nStartupPresetPath=.\\x\\b.ini", "plugins/a.ini")) Eq("PresetPath=.\\a.ini\nStartupPresetPath=.\\a.ini", Ini(p));
+        // Not in the pack: the only other one is used, several are asked, none is said.
+        using (var p = P(froid, "plugins/PRESET/b.ini")) { Eq("! FROID CLAIR.ini", p.MissingPreset); Eq("PRESET\\b.ini", p.PresetUsed); True(Ini(p).Contains("PresetPath=.\\PRESET\\b.ini\r\nB=é"), "not used"); }
+        using (var p = P(froid, "plugins/PRESET/b.ini", "plugins/PRESET/c.ini"))
+        {
+            Eq("PRESET\\b.ini,PRESET\\c.ini", string.Join(",", p.Presets)); Eq(null, p.PresetUsed); Eq(froid, Ini(p));
+            p.UsePreset("..\\x.ini"); Eq(froid, Ini(p));
+            p.UsePreset("PRESET\\b.ini"); p.UsePreset("PRESET\\c.ini"); e.Import(p, "Choisi"); e.Activate("Choisi"); True(b.R(ini).Contains("PresetPath=.\\PRESET\\c.ini\r\n"), "choice lost"); e.Activate(null);
+        }
+        using (var p = P(froid)) { Eq("! FROID CLAIR.ini", p.MissingPreset); Eq(0, p.Presets.Count); }
+        using (var p = P("PresetPath=.\\ReShadePreset.ini")) Eq(null, p.MissingPreset);
+        // A pack made with Share is checked too.
+        using (var p = b.Plan(e, b.Src("shared", ("packswitch.json", "{\"Format\":1,\"Name\":\"S\"}"), (dll, "d"), (ini, froid), ("plugins/PRESET/b.ini", on)))) { Eq("S", p.SuggestedName); Eq("PRESET\\b.ini", p.PresetUsed); }
+        Eq(0, Directory.GetDirectories(b.L, "_extraction-*").Length);
     }
     public static void AddTo()
     {

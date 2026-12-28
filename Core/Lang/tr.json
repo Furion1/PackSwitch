@@ -311,5 +311,9 @@
  "#problem": "sorun",
  "Add to favorites": "Favorilere ekle",
  "Remove from favorites": "Favorilerden çıkar",
- "Close this message": "Bu mesajı kapat"
+ "Close this message": "Bu mesajı kapat",
+ "Which ReShade preset?": "Hangi ReShade preseti?",
+ "This pack asks ReShade for “{0}”, which is not in it. Choose the one to start with. You can change it later in ReShade.": "Bu paket ReShade'den “{0}” dosyasını istiyor, ama pakette yok. Hangisiyle başlanacağını seç. Daha sonra ReShade'de değiştirebilirsin.",
+ "This pack asks ReShade for “{0}”, which is not in it\n“{1}” is used instead.": "Bu paket ReShade'den “{0}” dosyasını istiyor, ama pakette yok\nOnun yerine “{1}” kullanılıyor.",
+ "ReShade will start with every effect off\nThis pack asks for “{0}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one.": "ReShade tüm efektler kapalı olarak başlayacak\nBu paket “{0}” dosyasını istiyor, ama pakette yok. ReShade'de başka bir preset seç ya da bunu paketin yapımcısından iste."
 }

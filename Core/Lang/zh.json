@@ -311,5 +311,9 @@
  "#problem": "个问题",
  "Add to favorites": "加入收藏",
  "Remove from favorites": "取消收藏",
- "Close this message": "关闭此消息"
+ "Close this message": "关闭此消息",
+ "Which ReShade preset?": "使用哪个 ReShade 预设？",
+ "This pack asks ReShade for “{0}”, which is not in it. Choose the one to start with. You can change it later in ReShade.": "此画质包要求 ReShade 使用“{0}”，但包内没有该文件。请选择启动时使用的预设，之后可以在 ReShade 中更改。",
+ "This pack asks ReShade for “{0}”, which is not in it\n“{1}” is used instead.": "此画质包要求 ReShade 使用“{0}”，但包内没有该文件\n将改用“{1}”。",
+ "ReShade will start with every effect off\nThis pack asks for “{0}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one.": "ReShade 启动时所有效果都会关闭\n此画质包要求使用“{0}”，但包内没有该文件。请在 ReShade 中选择其他预设，或向画质包作者索取此预设。"
 }

@@ -184,6 +184,8 @@ public sealed partial class ImportPlan
         }
         else if (CitizenPlace(name) is { } place) Ask(T("FiveM can use this visual file from citizen."), "citizen", ("citizen", place));
         else if (IsShader(name)) Ask(T("Looks like a part of ReShade, an ENB or a plugin."), "plugins", ("plugins", @"reshade-shaders\Shaders\" + name));
+        // Its folder stays: two presets may have the same name, and ReShade.ini may name the folder.
+        else if (ext == ".ini" && IsPreset(i.Full)) Ask(T("Looks like a part of ReShade, an ENB or a plugin."), "plugins", ("plugins", string.Join('\\', i.Parts[^Math.Min(2, i.Parts.Length)..])));
         else if (ext is ".dll" or ".ini" or ".cfg")
             Ask(T("Looks like a part of ReShade, an ENB or a plugin."), "plugins", Gta.Accepts(name) ? [("plugins", name), ("gta", name)] : [("plugins", name)]);
         else if (!game && ext is ".ytd" or ".ydr" or ".ydd" or ".yft" or ".ybn" or ".ypt" or ".ymap" or ".ytyp" or ".ymt" or ".awc" or ".meta" or ".dat") i.Why = T("Loose game files only work inside an .rpf:");
@@ -236,6 +238,7 @@ public sealed partial class ImportPlan
         }
 
         AddEnbSettings();
+        CheckPreset();
         var alive = active.Select(a => a.Item).ToList();
         Versions = FindVersions(alive, pairs);
         foreach (var g in alive.Where(i => i.Places is not null).GroupBy(i => (i.Group.ToLowerInvariant(), i.Why, i.Suggested, string.Join('|', i.Places!.Keys))))

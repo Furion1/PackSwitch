@@ -42,7 +42,7 @@ public sealed partial class ImportPlan : IDisposable
 
     public static ImportPlan Create(IReadOnlyList<string> paths, ContentIndex index, string library, string? gta = null)
     {
-        var plan = new ImportPlan { _sounds = Gta.Sounds(gta) };
+        var plan = new ImportPlan { _sounds = Gta.Sounds(gta), _library = library };
         try
         {
             var files = new List<(string Full, string Rel)>();
@@ -247,6 +247,7 @@ public sealed partial class ImportPlan : IDisposable
         }
         if (Found.Count == 0) { Ignored.Clear(); _reasons.Clear(); Cover = null; return false; }
         AddEnbSettings();
+        CheckPreset();
         if (note.Name is { } name && name.Trim() is { Length: > 0 and <= 60 } n) SuggestedName = n;
         return true;
     }

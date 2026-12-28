@@ -311,5 +311,9 @@
  "#problem": "件の問題",
  "Add to favorites": "お気に入りに追加",
  "Remove from favorites": "お気に入りから外す",
- "Close this message": "このメッセージを閉じる"
+ "Close this message": "このメッセージを閉じる",
+ "Which ReShade preset?": "どの ReShade プリセットを使いますか？",
+ "This pack asks ReShade for “{0}”, which is not in it. Choose the one to start with. You can change it later in ReShade.": "このパックは ReShade に「{0}」を指定していますが、パックに入っていません。最初に使うものを選んでください。あとで ReShade で変更できます。",
+ "This pack asks ReShade for “{0}”, which is not in it\n“{1}” is used instead.": "このパックは ReShade に「{0}」を指定していますが、パックに入っていません\n代わりに「{1}」を使います。",
+ "ReShade will start with every effect off\nThis pack asks for “{0}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one.": "ReShade はすべてのエフェクトがオフの状態で起動します\nこのパックは「{0}」を指定していますが、パックに入っていません。ReShade で別のプリセットを選ぶか、パックの作者に問い合わせてください。"
 }

@@ -311,5 +311,9 @@
  "#problem": "problema|problemas",
  "Add to favorites": "Adicionar aos favoritos",
  "Remove from favorites": "Remover dos favoritos",
- "Close this message": "Fechar esta mensagem"
+ "Close this message": "Fechar esta mensagem",
+ "Which ReShade preset?": "Qual preset do ReShade?",
+ "This pack asks ReShade for “{0}”, which is not in it. Choose the one to start with. You can change it later in ReShade.": "Este pack pede ao ReShade “{0}”, que não está incluído. Escolha com qual começar. Você pode mudar depois no ReShade.",
+ "This pack asks ReShade for “{0}”, which is not in it\n“{1}” is used instead.": "Este pack pede ao ReShade “{0}”, que não está incluído\n“{1}” é usado no lugar.",
+ "ReShade will start with every effect off\nThis pack asks for “{0}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one.": "O ReShade vai começar com todos os efeitos desligados\nEste pack pede “{0}”, que não está incluído. Escolha outro preset no ReShade ou peça este ao autor do pack."
 }

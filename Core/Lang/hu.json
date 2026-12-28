@@ -311,5 +311,9 @@
  "#problem": "probléma",
  "Add to favorites": "Hozzáadás a kedvencekhez",
  "Remove from favorites": "Eltávolítás a kedvencekből",
- "Close this message": "Üzenet bezárása"
+ "Close this message": "Üzenet bezárása",
+ "Which ReShade preset?": "Melyik ReShade-preset?",
+ "This pack asks ReShade for “{0}”, which is not in it. Choose the one to start with. You can change it later in ReShade.": "Ez a csomag a(z) „{0}” presetet kéri a ReShade-től, de az nincs benne. Válaszd ki, melyikkel induljon. Később a ReShade-ben megváltoztathatod.",
+ "This pack asks ReShade for “{0}”, which is not in it\n“{1}” is used instead.": "Ez a csomag a(z) „{0}” presetet kéri a ReShade-től, de az nincs benne\nHelyette ez lesz használva: „{1}”.",
+ "ReShade will start with every effect off\nThis pack asks for “{0}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one.": "A ReShade minden effektet kikapcsolva indul\nEz a csomag a(z) „{0}” presetet kéri, de az nincs benne. Válassz másik presetet a ReShade-ben, vagy kérd el ezt a csomag készítőjétől."
 }

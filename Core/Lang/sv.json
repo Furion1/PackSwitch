@@ -311,5 +311,9 @@
  "#problem": "problem|problem",
  "Add to favorites": "Lägg till i favoriter",
  "Remove from favorites": "Ta bort från favoriter",
- "Close this message": "Stäng meddelandet"
+ "Close this message": "Stäng meddelandet",
+ "Which ReShade preset?": "Vilken ReShade-preset?",
+ "This pack asks ReShade for “{0}”, which is not in it. Choose the one to start with. You can change it later in ReShade.": "Det här paketet ber ReShade om ”{0}”, som inte finns med. Välj vilken du vill börja med. Du kan byta senare i ReShade.",
+ "This pack asks ReShade for “{0}”, which is not in it\n“{1}” is used instead.": "Det här paketet ber ReShade om ”{0}”, som inte finns med\n”{1}” används i stället.",
+ "ReShade will start with every effect off\nThis pack asks for “{0}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one.": "ReShade startar med alla effekter avstängda\nDet här paketet ber om ”{0}”, som inte finns med. Välj en annan preset i ReShade eller be paketets skapare om den här."
 }

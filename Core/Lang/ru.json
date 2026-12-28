@@ -311,5 +311,9 @@
  "#problem": "проблема|проблемы|проблем",
  "Add to favorites": "Добавить в избранное",
  "Remove from favorites": "Убрать из избранного",
- "Close this message": "Закрыть это сообщение"
+ "Close this message": "Закрыть это сообщение",
+ "Which ReShade preset?": "Какой пресет ReShade?",
+ "This pack asks ReShade for “{0}”, which is not in it. Choose the one to start with. You can change it later in ReShade.": "Этот пак требует от ReShade «{0}», но его в нём нет. Выбери, с какого начать. Позже его можно сменить в ReShade.",
+ "This pack asks ReShade for “{0}”, which is not in it\n“{1}” is used instead.": "Этот пак требует от ReShade «{0}», но его в нём нет\nВместо него используется «{1}».",
+ "ReShade will start with every effect off\nThis pack asks for “{0}”, which is not in it. Choose another preset in ReShade, or ask the pack's author for this one.": "ReShade запустится со всеми выключенными эффектами\nЭтот пак требует «{0}», но его в нём нет. Выбери другой пресет в ReShade или попроси этот у автора пака."
 }
